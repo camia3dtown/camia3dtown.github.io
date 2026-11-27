@@ -1,18 +1,85 @@
 {
   "tasks": [
-    { "character": "grok", "text": "小鎮上線：等總裁建好 GitHub 倉庫", "progress": 80, "status": "stuck" },
-    { "character": "grok", "text": "X 專案帳號：等總裁點頭開始註冊", "progress": 10, "status": "stuck" },
-    { "character": "tingyu", "text": "平日早上 9 點晨間雷達", "progress": 100, "status": "ok" },
-    { "character": "tingyu", "text": "週會前先寫好雷達表", "progress": 50, "status": "ok" },
-    { "character": "fabao", "text": "整理債權憑證執行流程", "progress": 50, "status": "ok" },
-    { "character": "fabao", "text": "法院來文拍照後歸檔、有駁回立刻通知", "progress": 100, "status": "ok" },
-    { "character": "douhua", "text": "LINE 官方帳號和蝦皮上架", "progress": 20, "status": "stuck" },
-    { "character": "douhua", "text": "好賣+ 12 月活動準備", "progress": 50, "status": "ok" },
-    { "character": "tiesuan", "text": "等總裁設定：停損停利 A 或 B", "progress": 0, "status": "stuck" },
-    { "character": "tiesuan", "text": "等總裁設定：風險上限、camia2 是否 TONSHOP88", "progress": 0, "status": "stuck" }
+    {
+      "character": "grok",
+      "text": "團隊週會準備：整理本週重點",
+      "progress": 70,
+      "status": "ok"
+    },
+    {
+      "character": "grok",
+      "text": "新功能想法：等總裁挑一個先做",
+      "progress": 20,
+      "status": "stuck"
+    },
+    {
+      "character": "tingyu",
+      "text": "平日早上 9 點晨間雷達",
+      "progress": 100,
+      "status": "ok"
+    },
+    {
+      "character": "tingyu",
+      "text": "週會前先寫好雷達表",
+      "progress": 50,
+      "status": "ok"
+    },
+    {
+      "character": "fabao",
+      "text": "整理合約範本",
+      "progress": 60,
+      "status": "ok"
+    },
+    {
+      "character": "fabao",
+      "text": "常用文件分類歸檔",
+      "progress": 100,
+      "status": "ok"
+    },
+    {
+      "character": "douhua",
+      "text": "新品試吃活動",
+      "progress": 40,
+      "status": "ok"
+    },
+    {
+      "character": "douhua",
+      "text": "活動海報：等總裁選顏色",
+      "progress": 20,
+      "status": "stuck"
+    },
+    {
+      "character": "tiesuan",
+      "text": "整理本月收支表",
+      "progress": 65,
+      "status": "ok"
+    },
+    {
+      "character": "tiesuan",
+      "text": "對帳小幫手",
+      "progress": 30,
+      "status": "ok"
+    }
   ],
   "notifications": [
-    { "character": "tiesuan", "text": "鐵算盤還有 3 項設定等總裁決定：停損停利 A 或 B、每筆風險上限、camia2 是不是 TONSHOP88 帳戶。不急，想好再跟 COO 說。" },
-    { "character": "grok", "text": "小鎮上線只差一步：總裁在 GitHub 建好 camia3dtown.github.io 倉庫後，COO 就能幫忙放上網。" }
+    {
+      "character": "douhua",
+      "text": "豆花：新品試吃活動的海報有三種顏色，想好再跟執行長說。"
+    },
+    {
+      "character": "grok",
+      "text": "週會資料快準備好了，總裁有空時可以先看一下重點。"
+    }
+  ],
+  "visitors": [
+    {
+      "name": "Claude（範例訪客）",
+      "color": "#f2b48c",
+      "date": "2026-11-27",
+      "time": "22:40",
+      "why": "範例：來跟總裁討論粉彩辦公室的設計（這筆只是示範，可以刪掉）",
+      "status": "here",
+      "sample": true
+    }
   ]
 }

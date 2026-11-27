@@ -5,6 +5,7 @@ const FILES = {
   fabao: "fabao_bell.wav",
   douhua: "douhua_marble.wav",
   tiesuan: "money_coin_drop_desk.wav",
+  doorbell: "doorbell_dingdong.wav",
 };
 
 const root = new URL("../", import.meta.url);

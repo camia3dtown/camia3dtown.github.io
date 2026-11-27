@@ -104,40 +104,45 @@ function isPending(status) {
 function renderBars() {
   for (const meta of CHARACTERS) {
     const el = town.houses[meta.id]?.userData.taskbar;
+    const board = town.houses[meta.id]?.userData.board;
     if (!el) continue;
     const list = sortTasks(tasks[meta.id] || []);
     const pending = list.filter((t) => isPending(t.status));
-    const shown = pending.length ? pending : list[0] ? [list[0]] : [];
-    el.classList.toggle("is-pending", pending.length > 0);
+    const notes = notifications.filter((n) => n.characterId === meta.id);
+    if (board) board.classList.toggle("is-pending", pending.length > 0);
     el.replaceChildren();
-    if (!shown.length) {
+    if (!list.length) {
       const item = document.createElement("div");
       item.className = "taskbar-item";
-      const lamp = document.createElement("span");
-      lamp.className = "lamp";
-      const body = document.createElement("div");
-      body.className = "taskbar-body";
       const text = document.createElement("div");
       text.className = "taskbar-text";
       text.textContent = "目前沒有任務";
-      body.append(text);
-      item.append(lamp, body);
+      item.append(text);
       el.append(item);
-      continue;
     }
-    for (const task of shown) {
+    for (const task of list) {
       const item = document.createElement("div");
-      item.className = "taskbar-item";
+      item.className = "taskbar-item" + (isPending(task.status) ? " is-pending" : "");
       const lamp = document.createElement("span");
       lamp.className = "lamp " + task.status;
       const body = document.createElement("div");
       body.className = "taskbar-body";
+      const head = document.createElement("div");
+      head.className = "taskbar-head";
+      const st = document.createElement("span");
+      st.className = "status-word " + task.status;
+      st.textContent = STATUS_LABEL[task.status];
+      head.append(st);
       if (isPending(task.status)) {
         const tag = document.createElement("span");
         tag.className = "need-ceo";
         tag.textContent = "需要總裁";
-        body.append(tag);
+        head.append(tag);
       }
+      const pct = document.createElement("span");
+      pct.className = "board-pct";
+      pct.textContent = task.progress + "%";
+      head.append(pct);
       const text = document.createElement("div");
       text.className = "taskbar-text";
       text.textContent = task.text || "";
@@ -148,9 +153,15 @@ function renderBars() {
       fill.style.width = task.progress + "%";
       fill.dataset.status = task.status;
       track.append(fill);
-      body.append(text, track);
+      body.append(head, text, track);
       item.append(lamp, body);
       el.append(item);
+    }
+    for (const note of notes) {
+      const msg = document.createElement("div");
+      msg.className = "board-note" + (meta.id === "tiesuan" ? " is-priority" : "");
+      msg.textContent = "💬 " + (note.text || "");
+      el.append(msg);
     }
   }
 }
@@ -162,9 +173,26 @@ function renderCard() {
 
 function fillCard(id) {
   if (id === "president") {
-    ui.cardTitle.textContent = "總裁的山上小屋";
-    ui.cardRole.textContent = "靠山";
-    ui.cardList.innerHTML = "<p class='empty'>夥伴被叫到名字時，會沿著小路走到這裡。</p>";
+    ui.cardTitle.textContent = "總裁的辦公桌";
+    ui.cardRole.textContent = "最大的桌子";
+    ui.cardList.innerHTML = "<p class='empty'>按「呼叫」或說出夥伴的名字，他會從座位走到這張桌子前；過幾秒會自己走回去。</p>";
+    const row = document.createElement("div");
+    row.className = "call-row";
+    for (const c of CHARACTERS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "call-btn";
+      const a = actors[c.id];
+      const away = a && a.mode !== "idle" && a.mode !== "sit";
+      b.textContent = away ? `請 ${c.name} 回座位` : `呼叫 ${c.name}`;
+      b.addEventListener("click", () => (away ? dismiss(c.id) : callPartner(c.id), fillCard("president")));
+      row.appendChild(b);
+    }
+    ui.cardList.appendChild(row);
+    return;
+  }
+  if (id === "sofa") {
+    fillSofaCard();
     return;
   }
   const meta = byId[id];
@@ -173,6 +201,20 @@ function fillCard(id) {
   const list = sortTasks(tasks[id] || []);
   const notes = notifications.filter((n) => n.characterId === id);
   ui.cardList.replaceChildren();
+  {
+    const a = actors[id];
+    const away = a && a.mode !== "idle" && a.mode !== "sit";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "call-btn";
+    b.textContent = away ? "請他回座位" : "請他過來";
+    b.addEventListener("click", () => {
+      if (away) dismiss(id);
+      else callPartner(id);
+      fillCard(id);
+    });
+    ui.cardList.appendChild(b);
+  }
   if (!list.length && !notes.length) {
     const p = document.createElement("p");
     p.className = "empty";
@@ -233,7 +275,7 @@ function openCard(id) {
   openId = id;
   fillCard(id);
   ui.card.hidden = false;
-  if (id !== "president") audio.playCharacter(id);
+  if (byId[id]) audio.playCharacter(id);
 }
 
 function parseCsv(text) {
@@ -346,6 +388,7 @@ function renderNotes() {
   ui.badge.hidden = count === 0;
   ui.badge.textContent = count > 9 ? "9+" : String(count);
   showNotesIfAny();
+  renderBars();
 }
 
 function ringBell(priority) {
@@ -377,6 +420,7 @@ function notify(characterId, text) {
   notifications = hi.concat(lo);
   renderNotes();
   ringBell(id === "tiesuan");
+  talk(actors[id], 3);
   if (audio.state.unlocked) {
     soundBatch.push(id);
     clearTimeout(soundTimer);
@@ -393,6 +437,10 @@ async function loadTasks() {
       if (!res.ok) throw new Error("sheet");
       const data = csvToData(await res.text());
       applyTasks(data.tasks);
+      fetch(new URL("tasks.json", rootUrl), { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : {}))
+        .then((d) => applyVisitors(d.visitors || []))
+        .catch(() => {});
       if (!seenBoot) {
         for (const note of data.notifications || []) notify(note.character || note.characterId, note.text);
         seenBoot = true;
@@ -403,6 +451,7 @@ async function loadTasks() {
     if (!res.ok) throw new Error("tasks.json");
     const data = await res.json();
     applyTasks(data.tasks || []);
+    applyVisitors(data.visitors || []);
     if (!seenBoot) {
       for (const note of data.notifications || []) notify(note.character || note.characterId, note.text);
       seenBoot = true;
@@ -438,17 +487,22 @@ function showBubble(actor, text) {
   actor.bubble.visible = true;
 }
 
+function atDesk(actor) {
+  return actor.group.position.distanceTo(new THREE.Vector3(actor.home.x, actor.group.position.y, actor.home.z)) < 0.6;
+}
+
 function routeTo(actor) {
   const start = actor.group.position.clone();
   start.y = 0;
-  return [start, ...actor.waypoints.map((v) => v.clone())];
+  const exit = atDesk(actor) ? (actor.exitPath || []).map((v) => v.clone()) : [];
+  return [start, ...exit, actor.visitSpot.clone()];
 }
 
 function routeHome(actor) {
   const start = actor.group.position.clone();
   start.y = 0;
-  const back = [...actor.waypoints].reverse().map((v) => v.clone());
-  return [start, ...back, actor.home.clone()];
+  const exit = [...(actor.exitPath || [])].reverse().map((v) => v.clone());
+  return [start, ...exit, actor.home.clone()];
 }
 
 function beginRoute(actor, route, mode) {
@@ -458,21 +512,305 @@ function beginRoute(actor, route, mode) {
   actor.routeAlong = 0;
 }
 
+// 呼叫：夥伴從座位站起來（換全身原圖）→ 繞過桌子走到總裁桌前 → 說話 → 幾秒後（或被請回）走回座位坐下。
+// 總裁本人不動。立牌是原圖，不變形：走路只有小跳步、左右輕晃和影子。
+const VISIT_SECONDS = 7;
 function summon(id, text) {
   const actor = actors[id] || actors.grok;
   for (const other of Object.values(actors)) {
-    if (other !== actor && (other.mode === "to" || other.mode === "visit")) {
-      hideBubble(other);
-      beginRoute(other, routeHome(other), "back");
-    }
+    if (other !== actor && (other.mode === "rise" || other.mode === "to" || other.mode === "visit")) dismiss(other.id);
   }
   showBubble(actor, text);
   audio.playCharacter(actor.id);
+  talk(actor, 3);
   if (actor.mode === "visit") {
-    actor.visitLeft = 5.6;
+    actor.visitLeft = VISIT_SECONDS;
     return;
   }
-  beginRoute(actor, routeTo(actor), "to");
+  if (actor.mode === "rise" || actor.mode === "to") return;
+  if (actor.mode === "back" || actor.mode === "sit") {
+    // 正在回座位：直接轉身再走過去
+    actor.route = [actor.group.position.clone().setY(0), actor.walkPath[actor.walkPath.length - 1].clone()];
+    actor.routeIndex = 0;
+    actor.routeAlong = 0;
+    actor.mode = actor.mode === "sit" ? "rise" : "to";
+    if (actor.mode === "rise") actor.route = actor.walkPath.map((v) => v.clone());
+    return;
+  }
+  actor.mode = "rise";
+  actor.standing = true;
+  actor.route = actor.walkPath.map((v) => v.clone());
+  actor.routeIndex = 0;
+  actor.routeAlong = 0;
+}
+
+// 請回座位（點「請他回座位」或時間到）
+function dismiss(id) {
+  const actor = actors[id];
+  if (!actor || actor.mode === "idle" || actor.mode === "sit") return;
+  hideBubble(actor);
+  const pos = actor.group.position.clone().setY(0);
+  // 沿著原路走回去：從目前最近的路點開始倒著走
+  const path = actor.walkPath;
+  let k = path.length - 1;
+  if (actor.mode === "to" || actor.mode === "rise") k = Math.min(path.length - 1, actor.routeIndex);
+  const back = [pos];
+  for (let i = k; i >= 0; i--) back.push(path[i].clone());
+  if (actor.mode === "rise") {
+    actor.mode = "sit";
+    return;
+  }
+  actor.route = back;
+  actor.routeIndex = 0;
+  actor.routeAlong = 0;
+  actor.mode = "back";
+  if (openId === id) fillCard(id);
+}
+
+function callPartner(id) {
+  const actor = actors[id];
+  if (!actor) return;
+  town.presidentTalk(1.4);
+  summon(id, "來了！");
+  if (openId) fillCard(openId);
+}
+
+// ---------- 訪客（AI 客人）----------
+const guests = new Map();
+let guestsStarted = false;
+let pendingVisitors = [];
+
+function taipeiToday() {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function normVisitor(raw) {
+  return {
+    name: String(raw.name || raw.who || "訪客").trim(),
+    color: String(raw.color || "#9fc8f0").trim(),
+    date: String(raw.date || "").trim(),
+    time: String(raw.time || "").trim(),
+    why: String(raw.why || raw.reason || "").trim(),
+    status: String(raw.status || "here").toLowerCase() === "left" ? "left" : "here",
+    sample: !!raw.sample,
+  };
+}
+
+function visitorKey(v) {
+  return v.name + "|" + v.date + "|" + v.time;
+}
+
+function applyVisitors(list) {
+  const today = taipeiToday();
+  const todays = (list || [])
+    .map(normVisitor)
+    .filter((v) => v.sample || !v.date || v.date === today);
+  pendingVisitors = todays;
+  if (guestsStarted) syncGuests();
+  else renderSofa();
+}
+
+function freeSeat() {
+  const used = new Set([...guests.values()].filter((g) => g.actor && g.phase !== "gone").map((g) => g.seat));
+  for (let i = 0; i < town.guestSeats.length; i++) if (!used.has(i)) return i;
+  return -1;
+}
+
+function syncGuests() {
+  const keys = new Set();
+  for (const v of pendingVisitors) {
+    const key = visitorKey(v);
+    keys.add(key);
+    let g = guests.get(key);
+    if (!g) {
+      g = { key, info: v, actor: null, phase: "gone", seat: -1 };
+      guests.set(key, g);
+      if (v.status === "here") guestArrive(g);
+    } else {
+      g.info = v;
+      if (v.status === "left" && g.actor && g.phase !== "leave") guestLeave(g);
+      if (v.status === "here" && !g.actor) guestArrive(g);
+    }
+  }
+  for (const [key, g] of guests) {
+    if (!keys.has(key)) {
+      if (g.actor) {
+        town.removeGuest(g.actor);
+        g.actor = null;
+      }
+      guests.delete(key);
+    }
+  }
+  renderSofa();
+}
+
+function guestArrive(g) {
+  const seat = freeSeat();
+  if (seat < 0) {
+    g.phase = "waiting";
+    return;
+  }
+  g.seat = seat;
+  g.actor = town.makeGuest(g.info.color);
+  const s = town.guestSeats[seat];
+  const a = g.actor;
+  a.group.position.set(town.doorIn.x, 0.02, town.doorIn.z);
+  a.group.rotation.y = Math.PI / 2;
+  a.route = [town.doorIn.clone(), ...town.guestPath.map((v) => v.clone()), s.approach.clone()];
+  a.routeIndex = 0;
+  a.routeAlong = 0;
+  g.phase = "enter";
+  g.waveLeft = 0;
+  audio.playKey("doorbell");
+  renderSofa();
+}
+
+function guestLeave(g) {
+  if (!g.actor) return;
+  const a = g.actor;
+  const here = a.group.position.clone();
+  here.y = 0;
+  a.route = [here, ...[...town.guestPath].reverse().map((v) => v.clone()), town.doorIn.clone()];
+  a.routeIndex = 0;
+  a.routeAlong = 0;
+  g.phase = "leave";
+  g.waveLeft = 1.2;
+  renderSofa();
+}
+
+function updateGuests(dt, t) {
+  for (const g of guests.values()) {
+    const a = g.actor;
+    if (!a) continue;
+    let wave = false;
+    if (g.phase === "enter") {
+      a.sit = Math.max(0, a.sit - dt * 2);
+      const done = stepRoute(a, dt, 1.25);
+      wave = true;
+      if (done) {
+        g.phase = "settle";
+        g.settleLeft = 1.4;
+      }
+    } else if (g.phase === "settle") {
+      const s = town.guestSeats[g.seat];
+      a.moving = false;
+      stepTowards(a, new THREE.Vector3(s.x, 0, s.z), dt, 0.9);
+      a.group.rotation.y = dampAngle(a.group.rotation.y, s.rot, dt, 6);
+      g.settleLeft -= dt;
+      wave = g.settleLeft > 0.6;
+      if (g.settleLeft <= 0) {
+        a.group.position.x = s.x;
+        a.group.position.z = s.z;
+        g.phase = "sit";
+      }
+    } else if (g.phase === "sit") {
+      const s = town.guestSeats[g.seat];
+      a.sit = Math.min(1, a.sit + dt * 2.5);
+      a.moving = false;
+      a.group.rotation.y = dampAngle(a.group.rotation.y, s.rot, dt, 6);
+    } else if (g.phase === "leave") {
+      if (g.waveLeft > 0) {
+        g.waveLeft -= dt;
+        a.sit = Math.max(0, a.sit - dt * 2);
+        wave = true;
+        a.moving = false;
+      } else {
+        a.sit = 0;
+        const done = stepRoute(a, dt, 1.25);
+        if (done) {
+          town.removeGuest(a);
+          g.actor = null;
+          g.phase = "gone";
+          const waiting = [...guests.values()].find((x) => x.phase === "waiting");
+          if (waiting) guestArrive(waiting);
+          renderSofa();
+          continue;
+        }
+      }
+    }
+    poseActor(a, dt, t, a.sit, { wave });
+  }
+}
+
+function renderSofa() {
+  const el = town.sofaBoard;
+  if (!el) return;
+  const body = el.querySelector(".sofa-body");
+  body.replaceChildren();
+  const here = pendingVisitors.filter((v) => v.status === "here");
+  const left = pendingVisitors.filter((v) => v.status === "left");
+  if (!here.length && !left.length) {
+    body.textContent = "今天還沒有訪客。";
+    return;
+  }
+  for (const v of here) {
+    const row = document.createElement("div");
+    row.className = "guest-row";
+    row.style.setProperty("--guest", v.color);
+    const who = document.createElement("strong");
+    who.textContent = "🔔 " + v.name + " 來訪中";
+    const meta = document.createElement("div");
+    meta.className = "guest-meta";
+    meta.textContent = "🕘 " + (v.time || "--:--") + "（台灣時間）";
+    const why = document.createElement("div");
+    why.className = "guest-why";
+    why.textContent = "來做什麼：" + (v.why || "（沒寫）");
+    row.append(who, meta, why);
+    if (v.sample) {
+      const tag = document.createElement("span");
+      tag.className = "sample-tag";
+      tag.textContent = "範例";
+      who.append(" ", tag);
+    }
+    body.append(row);
+  }
+  if (left.length) {
+    const box = document.createElement("div");
+    box.className = "visited";
+    for (const v of left) {
+      const line = document.createElement("div");
+      line.className = "visited-line";
+      line.style.setProperty("--guest", v.color);
+      line.textContent = "今天來過：" + v.name + " " + (v.time || "") + (v.why ? "｜" + v.why : "") + (v.sample ? "（範例）" : "");
+      box.append(line);
+    }
+    body.append(box);
+  }
+}
+
+function fillSofaCard() {
+  ui.cardTitle.textContent = "訪客沙發";
+  ui.cardRole.textContent = "今天的 AI 客人（台灣時間）";
+  ui.cardList.replaceChildren();
+  if (!pendingVisitors.length) {
+    const p = document.createElement("p");
+    p.className = "empty";
+    p.textContent = "今天還沒有訪客。總裁跟執行長說一聲，就會登記在這裡。";
+    ui.cardList.append(p);
+    return;
+  }
+  for (const v of pendingVisitors) {
+    const row = document.createElement("article");
+    row.className = "task-row";
+    const head = document.createElement("p");
+    head.className = "task-text";
+    head.textContent = (v.status === "here" ? "來訪中：" : "今天來過：") + v.name + "　" + (v.time || "") + (v.sample ? "（範例）" : "");
+    const why = document.createElement("p");
+    why.className = "pct";
+    why.textContent = "來做什麼：" + (v.why || "（沒寫）");
+    row.append(head, why);
+    ui.cardList.append(row);
+  }
+}
+
+function startGuests() {
+  if (guestsStarted) return;
+  guestsStarted = true;
+  syncGuests();
 }
 
 function detectPartner(text) {
@@ -491,6 +829,7 @@ function handleTranscript(text) {
   const clean = String(text || "").trim();
   if (!clean) return;
   ui.heard.textContent = clean;
+  town.presidentTalk(2.6);
   summon(detectPartner(clean), clean);
 }
 
@@ -540,53 +879,116 @@ function stepTowards(actor, target, dt, speed) {
   actor.moving = step > 0.004;
 }
 
+// 姿勢：sit 0＝站著、1＝坐在椅子上。
+function talk(actor, sec = 3) {
+  if (!actor) return;
+  actor.talkUntil = Math.max(actor.talkUntil || 0, performance.now() / 1000 + sec);
+}
+
+function poseActor(actor, dt, t, sit, opts = {}) {
+  const walk = actor.moving;
+  const swing = walk ? Math.sin(t * 8 + actor.phase) : Math.sin(t * 2 + actor.phase) * 0.12;
+  const amp = walk ? 0.65 : 0.12;
+  const legSit = -1.45;
+  actor.parts.leftLeg.rotation.x = swing * amp * (1 - sit) + legSit * sit;
+  actor.parts.rightLeg.rotation.x = -swing * amp * (1 - sit) + legSit * sit;
+  let armL = -swing * amp * 0.7;
+  let armR = swing * amp * 0.7;
+  if (sit > 0.01) {
+    const type = opts.typing ? Math.sin(t * 14 + actor.phase) * 0.08 : Math.sin(t * 1.5 + actor.phase) * 0.04;
+    armL = armL * (1 - sit) + (-0.95 + type) * sit;
+    armR = armR * (1 - sit) + (-0.95 - type) * sit;
+  }
+  if (opts.read) {
+    armL = -1.25;
+    armR = -1.25;
+  }
+  if (opts.reach !== undefined) armR = opts.reach;
+  actor.parts.leftArm.rotation.x = armL;
+  actor.parts.rightArm.rotation.x = armR;
+  actor.parts.rightArm.rotation.z = 0;
+  if (opts.wave) {
+    actor.parts.rightArm.rotation.x = 0;
+    actor.parts.rightArm.rotation.z = 2.5 + Math.sin(t * 9) * 0.35;
+  }
+  // 說話：嘴巴一開一合、雙手輪流舉起張開手掌
+  const talking = !!actor.talkUntil && t < actor.talkUntil;
+  actor.talking = talking;
+  const P = actor.parts;
+  if (P.mouth) {
+    if (talking) {
+      const open = Math.abs(Math.sin(t * 13 + actor.phase)) * (0.6 + 0.4 * Math.abs(Math.sin(t * 3.1)));
+      P.mouth.visible = true;
+      P.mouth.scale.set(0.9, 0.2 + open * 0.8, 0.35);
+      if (P.smile) P.smile.visible = false;
+    } else {
+      P.mouth.visible = false;
+      if (P.smile) P.smile.visible = true;
+    }
+  }
+  if (talking && !opts.wave) {
+    const a = Math.sin(t * 4.4 + actor.phase);
+    actor.parts.leftArm.rotation.x = -0.9 - Math.max(0, a) * 1.0;
+    actor.parts.rightArm.rotation.x = -0.9 - Math.max(0, -a) * 1.0;
+    actor.parts.leftArm.rotation.z = -0.55 - Math.max(0, a) * 0.45;
+    actor.parts.rightArm.rotation.z = 0.55 + Math.max(0, -a) * 0.45;
+  } else if (!opts.wave) {
+    actor.parts.leftArm.rotation.z = 0;
+  }
+  for (const h of [P.handL, P.handR]) {
+    if (h) h.scale.set(talking ? 1.25 : 1, talking ? 1.15 : 1, talking ? 0.55 : 1);
+  }
+  actor.parts.head.rotation.z = Math.sin(t * 1.4 + actor.phase) * 0.04 + (talking ? Math.sin(t * 2.7) * 0.05 : 0);
+  actor.parts.head.rotation.x = opts.read ? 0.18 : 0;
+  const bob = Math.sin(t * (walk ? 8 : 2.5) + actor.phase) * (walk ? 0.045 : 0.02);
+  actor.group.position.y = 0.02 + (actor.seatY - 0.02) * sit + bob * (1 - sit * 0.7);
+  const blink = Math.sin(t * 0.65 + actor.phase * 2) > 0.97;
+  for (const eye of actor.parts.eyes) eye.scale.y = blink ? 0.15 : 1;
+}
+
 function updateActors(dt, t) {
+  // 立牌的面向鏡頭、浮動、換圖在 world.js 的 updateStandees 裡處理；這裡只管位置和狀態
   for (const actor of Object.values(actors)) {
-    if (actor.mode === "idle") {
-      actor.wanderLeft -= dt;
-      if (actor.wanderLeft <= 0) {
-        actor.wanderLeft = 2.4 + Math.random() * 2.6;
-        const ang = Math.random() * Math.PI * 2;
-        const rad = 0.08 + Math.random() * 0.28;
-        actor.wanderTarget.set(actor.home.x + Math.cos(ang) * rad, 0, actor.home.z + Math.sin(ang) * rad);
-      }
-      stepTowards(actor, actor.wanderTarget, dt, 0.32);
-      actor.group.rotation.y = dampAngle(actor.group.rotation.y, 0, dt, 3);
+    // 人離開座位時，自己的看板變淡，免得蓋到走路的立牌
+    const board = town.houses[actor.id]?.userData.board;
+    if (board) board.classList.toggle("is-away", actor.mode !== "idle");
+    if (actor.mode === "rise") {
+      actor.rise = Math.min(1, actor.rise + dt / 0.45);
+      if (actor.rise >= 1) actor.mode = "to";
     } else if (actor.mode === "to" || actor.mode === "back") {
-      const done = stepRoute(actor, dt, 1.45);
+      actor.walking = true;
+      const before = actor.group.position.clone();
+      const done = stepRoute(actor, dt, 1.35);
+      actor.stepT += before.distanceTo(actor.group.position) / 0.32; // 每 0.32 單位一步
       if (done) {
+        actor.walking = false;
+        actor.stepT = 0;
         if (actor.mode === "to") {
           actor.mode = "visit";
-          actor.visitLeft = 5.6;
-          actor.moving = false;
+          actor.visitLeft = VISIT_SECONDS;
+          talk(actor, 3);
+          if (openId === actor.id) fillCard(actor.id);
         } else {
-          actor.mode = "idle";
-          actor.group.position.x = actor.home.x;
-          actor.group.position.z = actor.home.z;
-          actor.moving = false;
-          hideBubble(actor);
+          actor.mode = "sit";
         }
       }
     } else if (actor.mode === "visit") {
       actor.visitLeft -= dt;
-      actor.moving = false;
-      actor.group.rotation.y = dampAngle(actor.group.rotation.y, Math.PI, dt, 4);
-      if (actor.visitLeft <= 0) beginRoute(actor, routeHome(actor), "back");
+      if (actor.visitLeft <= 0) dismiss(actor.id);
+    } else if (actor.mode === "sit") {
+      actor.walking = false;
+      actor.rise = Math.max(0, actor.rise - dt / 0.45);
+      if (actor.rise <= 0) {
+        actor.mode = "idle";
+        actor.standing = false;
+        actor.group.position.x = actor.home.x;
+        actor.group.position.z = actor.home.z;
+        hideBubble(actor);
+        if (openId === actor.id) fillCard(actor.id);
+      }
     }
-
-    const walk = actor.moving;
-    const swing = walk ? Math.sin(t * 8 + actor.phase) : Math.sin(t * 2 + actor.phase) * 0.12;
-    const amp = walk ? 0.65 : 0.12;
-    actor.parts.leftLeg.rotation.x = swing * amp;
-    actor.parts.rightLeg.rotation.x = -swing * amp;
-    actor.parts.leftArm.rotation.x = -swing * amp * 0.7;
-    actor.parts.rightArm.rotation.x = swing * amp * 0.7;
-    actor.parts.head.rotation.z = Math.sin(t * 1.4 + actor.phase) * 0.04;
-    const bob = Math.sin(t * (walk ? 8 : 2.5) + actor.phase) * (walk ? 0.045 : 0.03);
-    actor.group.position.y = 0.02 + bob;
-    const blink = Math.sin(t * 0.65 + actor.phase * 2) > 0.97;
-    for (const eye of actor.parts.eyes) eye.scale.y = blink ? 0.15 : 1;
   }
+  updateGuests(dt, t);
 }
 
 const raycaster = new THREE.Raycaster();
@@ -600,6 +1002,7 @@ function pickAt(ev) {
   raycaster.setFromCamera(pointer, town.camera);
   const hits = raycaster.intersectObjects(town.pickables, true);
   for (const hit of hits) {
+    if (!hit.object.visible) continue; // 藏起來的全身圖不算
     let o = hit.object;
     while (o) {
       if (o.userData && o.userData.pick) return o.userData.pick;
@@ -633,12 +1036,23 @@ canvas.addEventListener(
   true
 );
 canvas.addEventListener("contextmenu", (ev) => ev.preventDefault());
+// 點兩下（滑鼠、觸控板或手指）回到原本的角度
+let lastTap = 0;
+canvas.addEventListener("dblclick", () => town.resetView());
+canvas.addEventListener("pointerup", (ev) => {
+  if (ev.pointerType !== "touch") return;
+  const now = performance.now();
+  if (now - lastTap < 320) {
+    town.resetView();
+    lastTap = 0;
+  } else lastTap = now;
+});
 
 function syncSettings() {
   ui.muteToggle.setAttribute("aria-pressed", audio.state.muted ? "true" : "false");
   ui.muteToggle.textContent = audio.state.muted ? "聲音：關" : "聲音：開";
   ui.grokLoud.setAttribute("aria-pressed", audio.state.grokLoud ? "true" : "false");
-  ui.grokLoud.textContent = audio.state.grokLoud ? "Grok Bot 音效：大聲" : "Grok Bot 音效：一般";
+  ui.grokLoud.textContent = audio.state.grokLoud ? "執行長音效：大聲" : "執行長音效：一般";
 }
 
 ui.muteToggle.addEventListener("click", () => {
@@ -667,7 +1081,7 @@ ui.notifyClear.addEventListener("click", () => {
 });
 ui.demo.addEventListener("click", () => {
   notify("douhua", "豆花：小蛋糕出爐了，要不要帶到山上小屋？");
-  notify("tiesuan", "鐵算盤：camia2 帳戶有一筆款項，待總裁裁示。");
+  notify("tiesuan", "鐵算盤：本月收支表整理好了，請總裁有空看一下。");
   ui.notifyPanel.hidden = false;
   ui.settings.hidden = true;
 });
@@ -697,11 +1111,15 @@ function setupSpeech() {
       if (result.isFinal) finalText += bit;
       else interim += bit;
     }
-    if (interim) ui.heard.textContent = interim;
+    if (interim) {
+      ui.heard.textContent = interim;
+      town.presidentTalk(1.2);
+    }
     if (finalText.trim()) handleTranscript(finalText);
   };
   recognizer.onerror = (event) => {
     listening = false;
+    town.setPresidentListening(false);
     ui.mic.classList.remove("is-live");
     ui.mic.setAttribute("aria-pressed", "false");
     if (event.error === "not-allowed" || event.error === "service-not-allowed") {
@@ -711,6 +1129,7 @@ function setupSpeech() {
   };
   recognizer.onend = () => {
     listening = false;
+    town.setPresidentListening(false);
     ui.mic.classList.remove("is-live");
     ui.mic.setAttribute("aria-pressed", "false");
   };
@@ -746,6 +1165,7 @@ ui.mic.addEventListener("click", () => {
     ui.heard.textContent = "正在聽……";
     recognizer.start();
     listening = true;
+    town.setPresidentListening(true);
     ui.mic.classList.add("is-live");
     ui.mic.setAttribute("aria-pressed", "true");
   } catch {
@@ -774,6 +1194,7 @@ ui.startBtn.addEventListener("click", async () => {
   document.getElementById("dock").hidden = false;
   ui.startBtn.disabled = false;
   showNotesIfAny();
+  startGuests();
 });
 
 syncSettings();
@@ -813,12 +1234,50 @@ window.CAMIA = {
   lastPlayed: audio.state.lastPlayed,
   summon: handleTranscript,
   characters: CHARACTERS.map((c) => c.id),
+  guests: () => [...guests.values()].map((g) => ({ name: g.info.name, phase: g.phase, seat: g.seat })),
+  visitors: () => pendingVisitors.slice(),
+  setVisitors: (list) => applyVisitors(list),
+  presidentTalking: () => !!town.president.talking,
+  talking: (id) => !!actors[id]?.talking,
+  call: (id) => callPartner(id),
+  dismiss: (id) => dismiss(id),
+  // 示範：依序呼叫五位夥伴，每位在總裁桌前停幾秒再回去
+  async demoSummon(gapMs = 9000) {
+    for (const c of CHARACTERS) {
+      callPartner(c.id);
+      await new Promise((r) => setTimeout(r, gapMs));
+    }
+  },
+  pos: (id) => {
+    const a = actors[id];
+    return a ? { x: +a.group.position.x.toFixed(2), y: +a.group.position.y.toFixed(2), z: +a.group.position.z.toFixed(2), full: !!a.fullPlane?.visible, rise: +a.rise.toFixed(2) } : null;
+  },
+  // 只給檢查用：現在顯示哪一張圖（a＝原圖、b＝只改嘴巴的那張）
+  frame(id) {
+    const s = id === "president" ? town.president : actors[id];
+    if (!s) return null;
+    return s.material.map === s.texB ? "b" : "a";
+  },
+  // 只給截圖用：把某人固定在 a 或 b 圖（null＝恢復正常）
+  holdFrame(id, f) {
+    const s = id === "president" ? town.president : actors[id];
+    if (s) s.force = f || null;
+  },
+  resetView: () => town.resetView(),
+  // 只給檢查截圖用：把鏡頭靠近某個位置
+  focus(x, y, z, cx, cy, cz) {
+    town.controls.minDistance = 1;
+    town.controls.maxPolarAngle = 1.5;
+    town.camera.position.set(cx, cy, cz);
+    town.controls.target.set(x, y, z);
+    town.controls.update();
+  },
   debugPick(x, y) {
     const rect = canvas.getBoundingClientRect();
     pointer.x = ((x - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((y - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, town.camera);
-    const hits = raycaster.intersectObjects(town.pickables, true);
+    const hits = raycaster.intersectObjects(town.pickables, true).filter((h) => h.object.visible);
     let id = null;
     if (hits[0]) {
       let o = hits[0].object;

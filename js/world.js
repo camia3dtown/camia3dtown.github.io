@@ -3,31 +3,36 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
 
+// 粉彩大辦公室（2026-11-27 總裁核准概念圖）。
 export const CHARACTERS = [
-  { id: "grok", name: "Grok Bot", sign: "團隊目標" },
+  { id: "grok", name: "執行長", sign: "團隊目標" },
   { id: "tingyu", name: "聽語秘書", sign: "語音協助" },
   { id: "fabao", name: "法寶", sign: "法律整理" },
   { id: "douhua", name: "豆花", sign: "甜點支援" },
   { id: "tiesuan", name: "鐵算盤", sign: "金流紀錄" },
 ];
 
+// 桌子位置：後排聽語、法寶；前排豆花、鐵算盤、執行長；總裁最大桌在最後面中間。
+// side：櫃子／書架放在桌子的哪一邊（-1 左、1 右）。
 const LAYOUT = {
-  grok: { x: -5.45, z: -0.5, rot: 0.1 },
-  tingyu: { x: -2.8, z: -1.15, rot: 0.04 },
-  fabao: { x: 0.08, z: -1.42, rot: 0 },
-  douhua: { x: 3.05, z: -1.12, rot: -0.05 },
-  tiesuan: { x: 5.55, z: -0.42, rot: -0.1 },
-  president: { x: 1.35, z: -3.05, rot: 0.15 },
+  tingyu: { x: -4.8, z: -3.1, side: -1, color: 0xa9cdf0, trim: 0xd9ebfa },
+  fabao: { x: 4.8, z: -3.1, side: 1, color: 0xc9b3ec, trim: 0xe9dcfa, board: [0.85, 2.15] },
+  douhua: { x: -5.0, z: 2.6, side: -1, color: 0xf8dc8a, trim: 0xfff0c4 },
+  tiesuan: { x: 0, z: 3.0, side: 1, color: 0xa8dcc6, trim: 0xd8f2e6 },
+  // 執行長：2026-11-27 總裁要求搬到總裁大桌旁邊（後排、畫面右側），面向前方
+  grok: { x: 3.5, z: -6.45, side: 1, color: 0xf6b6cb, trim: 0xfde0ea, exit: [[2.15, -7.15], [2.15, -5.2]], visit: [0.75, -5.25], board: [-1.35, 1.55] },
 };
-
-const VISIT = new THREE.Vector3(1.15, 0, -2.05);
+const PRESIDENT = { x: 0, z: -6.6 };
+// 總裁本人的立體人偶：2026-11-27 總裁要求先藏起來（等 2D 新設計核准），椅子保持空著。程式保留，改成 true 就會出現。
+const SHOW_PRESIDENT_FIGURE = false;
+const DOOR = { x: -10.5, z: -6.2 };
+const SOFA = { x: -9.55, z: -1.7 };
 
 export function createTown(canvas) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xd5eefb);
-  scene.fog = new THREE.Fog(0xd5eefb, 22, 46);
+  scene.background = new THREE.Color(0xfbe3e8);
 
-  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 80);
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 120);
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
@@ -49,42 +54,41 @@ export function createTown(canvas) {
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.enablePan = false;
-  controls.minDistance = 8.5;
-  controls.maxDistance = 18;
-  controls.minPolarAngle = 0.62;
-  controls.maxPolarAngle = 1.18;
+  controls.minDistance = 9;
+  controls.maxDistance = 30;
+  controls.minPolarAngle = 0.35;
+  controls.maxPolarAngle = 1.12; // 不會轉到地板下面
   controls.minAzimuthAngle = -0.7;
   controls.maxAzimuthAngle = 0.7;
-  controls.target.set(0, 0.85, -0.35);
+  controls.rotateSpeed = 0.7;
+  controls.zoomSpeed = 0.6;
+  controls.target.set(0, 0.6, -1.6);
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
-  const hemi = new THREE.HemisphereLight(0xfff6ea, 0x8fbf93, 1.15);
+  const hemi = new THREE.HemisphereLight(0xfff8f4, 0xf0d4cc, 1.45);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff8ef, 1.25);
-  sun.position.set(-7.5, 14, 8);
+  const sun = new THREE.DirectionalLight(0xfff6ee, 1.15);
+  sun.position.set(6, 16, 9);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 2;
-  sun.shadow.camera.far = 32;
-  sun.shadow.camera.left = -12;
-  sun.shadow.camera.right = 12;
-  sun.shadow.camera.top = 12;
-  sun.shadow.camera.bottom = -12;
+  sun.shadow.camera.far = 40;
+  sun.shadow.camera.left = -14;
+  sun.shadow.camera.right = 14;
+  sun.shadow.camera.top = 14;
+  sun.shadow.camera.bottom = -14;
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.035;
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xd5ecff, 0.38);
-  fill.position.set(8, 6, -6);
+  const fill = new THREE.DirectionalLight(0xffe6f0, 0.35);
+  fill.position.set(-8, 6, 6);
   scene.add(fill);
 
   const mats = new Map();
   function mat(color, extra) {
     const key = color + JSON.stringify(extra || {});
     if (!mats.has(key)) {
-      mats.set(
-        key,
-        new THREE.MeshLambertMaterial({ color, ...(extra || {}) })
-      );
+      mats.set(key, new THREE.MeshLambertMaterial({ color, ...(extra || {}) }));
     }
     return mats.get(key);
   }
@@ -98,398 +102,12 @@ export function createTown(canvas) {
     m.receiveShadow = true;
     return m;
   }
-  function paint(group, cast = true) {
-    group.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = cast;
-        o.receiveShadow = true;
-      }
-    });
-    return group;
-  }
-
-  function ribbon(points, width, y, material) {
-    const half = width / 2;
-    const positions = [];
-    const indices = [];
-    for (let i = 0; i < points.length; i++) {
-      const prev = points[Math.max(0, i - 1)];
-      const next = points[Math.min(points.length - 1, i + 1)];
-      let tx = next[0] - prev[0];
-      let tz = next[1] - prev[1];
-      const len = Math.hypot(tx, tz) || 1;
-      tx /= len;
-      tz /= len;
-      const nx = -tz;
-      const nz = tx;
-      const p = points[i];
-      positions.push(p[0] + nx * half, y, p[1] + nz * half);
-      positions.push(p[0] - nx * half, y, p[1] - nz * half);
-    }
-    for (let i = 0; i < points.length - 1; i++) {
-      const a = i * 2;
-      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-    return mesh(geo, material, false);
-  }
-
   function label(text, className) {
     const el = document.createElement("div");
     el.className = className;
     el.textContent = text;
     return new CSS2DObject(el);
   }
-
-  // Island: cream crust with a grass top, floating over pale water.
-  const islandShape = new THREE.Shape();
-  islandShape.absellipse(0, 0, 8.55, 5.65, 0, Math.PI * 2, false, 0);
-  const islandGeo = new THREE.ExtrudeGeometry(islandShape, {
-    depth: 0.9,
-    bevelEnabled: true,
-    bevelThickness: 0.16,
-    bevelSize: 0.2,
-    bevelSegments: 2,
-    curveSegments: 56,
-  });
-  islandGeo.rotateX(Math.PI / 2);
-  islandGeo.computeBoundingBox();
-  const island = mesh(islandGeo, mat(0xf6e2cb), false);
-  island.position.y = -islandGeo.boundingBox.max.y;
-  island.receiveShadow = true;
-  scene.add(island);
-
-  const grassShape = new THREE.Shape();
-  grassShape.absellipse(0, 0, 7.85, 4.95, 0, Math.PI * 2, false, 0);
-  const grassGeo = new THREE.ShapeGeometry(grassShape, 48);
-  grassGeo.rotateX(-Math.PI / 2);
-  const grass = mesh(grassGeo, mat(0x9dce8c), false);
-  grass.position.y = 0.025;
-  grass.receiveShadow = true;
-  scene.add(grass);
-
-  const water = mesh(
-    new THREE.CircleGeometry(26, 48),
-    mat(0xc5e7f6),
-    false
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = -1.15;
-  water.receiveShadow = true;
-  scene.add(water);
-
-  const pathMat = mat(0xf6e6c8, {
-    side: THREE.DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
-  });
-  const streamMat = mat(0x4aa8dc, {
-    side: THREE.DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-  });
-  const streamLite = mat(0xb7e7fb, {
-    side: THREE.DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: -3,
-    polygonOffsetUnits: -3,
-  });
-
-  const streamPts = [
-    [-0.7, -4.7],
-    [-1.7, -3.35],
-    [-2.15, -1.9],
-    [-1.45, -0.55],
-    [-0.45, 0.55],
-    [0.4, 1.4],
-    [-0.2, 2.7],
-    [0.75, 4.7],
-  ];
-  scene.add(ribbon(streamPts, 0.92, 0.04, streamMat));
-  scene.add(ribbon(streamPts, 0.46, 0.055, streamLite));
-
-  const frontPath = [
-    [-6.5, 1.15],
-    [-3.2, 1.26],
-    [-0.7, 1.34],
-  ];
-  const frontPathRight = [
-    [1.15, 1.34],
-    [3.2, 1.22],
-    [6.5, 1.08],
-  ];
-  const upPath = [
-    [1.35, 1.22],
-    [1.28, 0.1],
-    [1.22, -0.9],
-    [1.15, -2.05],
-  ];
-  scene.add(ribbon(frontPath, 0.62, 0.035, pathMat));
-  scene.add(ribbon(frontPathRight, 0.62, 0.035, pathMat));
-  scene.add(ribbon(upPath, 0.58, 0.035, pathMat));
-
-  function bridge(x, z) {
-    const g = new THREE.Group();
-    g.position.set(x, 0, z);
-    const wood = mat(0xe0bb8e);
-    const wood2 = mat(0xcfa56e);
-    for (let i = 0; i < 7; i++) {
-      const plank = mesh(rbox(0.22, 0.055, 0.78, 0.02), i % 2 ? wood : wood2);
-      plank.position.set(-0.66 + i * 0.22, 0.16, 0);
-      g.add(plank);
-    }
-    for (const side of [-0.36, 0.36]) {
-      const rail = mesh(rbox(1.55, 0.045, 0.045, 0.02), wood);
-      rail.position.set(0, 0.38, side);
-      g.add(rail);
-      for (const px of [-0.55, 0, 0.55]) {
-        const post = mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.28, 7), wood2);
-        post.position.set(px, 0.26, side);
-        g.add(post);
-      }
-    }
-    return paint(g);
-  }
-  scene.add(bridge(0.25, 1.36));
-
-  function macaronHill(radius, shell, cream) {
-    const g = new THREE.Group();
-    const bottom = mesh(new THREE.SphereGeometry(radius, 26, 16), mat(shell));
-    bottom.scale.y = 0.52;
-    bottom.position.y = radius * 0.02;
-    const filling = mesh(new THREE.SphereGeometry(radius * 0.94, 20, 12), mat(cream));
-    filling.scale.y = 0.16;
-    filling.position.y = radius * 0.28;
-    const top = mesh(new THREE.SphereGeometry(radius * 0.96, 26, 16), mat(shell));
-    top.scale.y = 0.48;
-    top.position.y = radius * 0.5;
-    g.add(bottom, filling, top);
-    return paint(g);
-  }
-  const hillL = macaronHill(1.22, 0xf3b7c8, 0xfff0e4);
-  hillL.position.set(-4.7, 0, -4.85);
-  const hillC = macaronHill(1.42, 0xd2c0ee, 0xfff6ee);
-  hillC.position.set(0.15, 0, -5.15);
-  const hillR = macaronHill(1.16, 0xb7e3d4, 0xfff3e6);
-  hillR.position.set(4.85, 0, -4.8);
-  scene.add(hillL, hillC, hillR);
-
-  function macaron(r, shell, cream) {
-    const g = new THREE.Group();
-    const geo = new THREE.SphereGeometry(r, 16, 12);
-    const top = mesh(geo, mat(shell), false);
-    top.scale.y = 0.42;
-    top.position.y = r * 0.22;
-    const bot = mesh(geo, mat(shell), false);
-    bot.scale.y = 0.42;
-    bot.position.y = -r * 0.02;
-    const fill = mesh(new THREE.TorusGeometry(r * 0.72, r * 0.16, 8, 14), mat(cream), false);
-    fill.rotation.x = Math.PI / 2;
-    fill.position.y = r * 0.1;
-    g.add(bot, fill, top);
-    return g;
-  }
-  const sweets = [
-    [-8.7, 1.15, -2.4, 1.15, 0xf6b4c6, 0xfff4ea, 0.25],
-    [-7.5, 2.35, -4.6, 0.85, 0xd4c2f0, 0xfff7ef, -0.2],
-    [8.6, 1.25, -1.8, 1.05, 0xb9e4d6, 0xfff6ee, -0.18],
-    [7.4, 2.5, -4.3, 0.78, 0xf6c3d2, 0xfff4ea, 0.3],
-    [8.9, 0.55, 1.6, 0.7, 0xe6d4f6, 0xfff7f1, 0.4],
-    [-6.6, 0.15, 2.4, 0.28, 0xf7c6d4, 0xfff6ee, 0.2],
-    [6.4, 0.12, 2.15, 0.24, 0xc9e6da, 0xfff4ea, -0.3],
-  ];
-  for (const s of sweets) {
-    const m = macaron(s[3], s[4], s[5]);
-    m.position.set(s[0], s[1], s[2]);
-    m.rotation.z = s[6];
-    scene.add(m);
-  }
-
-  function tree(x, z, scale, blossom) {
-    const g = new THREE.Group();
-    g.position.set(x, 0.02, z);
-    g.scale.setScalar(scale);
-    const trunk = mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.42, 7), mat(0xc48b58));
-    trunk.position.y = 0.2;
-    const a = mesh(new THREE.SphereGeometry(0.36, 12, 10), mat(0x8dce8c));
-    a.position.y = 0.62;
-    const b = mesh(new THREE.SphereGeometry(0.28, 12, 10), mat(0xb4e2a6));
-    b.position.set(0.16, 0.78, 0.06);
-    const c = mesh(new THREE.SphereGeometry(0.22, 10, 8), mat(0x79c486));
-    c.position.set(-0.14, 0.72, -0.04);
-    g.add(trunk, a, b, c);
-    if (blossom) {
-      const pink = mat(0xf7b7c9);
-      for (const p of [
-        [0.18, 0.86, 0.18],
-        [-0.12, 0.9, 0.08],
-        [0.02, 0.7, 0.24],
-      ]) {
-        const f = mesh(new THREE.SphereGeometry(0.055, 7, 6), pink);
-        f.position.set(p[0], p[1], p[2]);
-        g.add(f);
-      }
-    }
-    return paint(g);
-  }
-  const treeSpots = [
-    [-6.7, -2.3, 1.15, true],
-    [-6.3, 0.2, 0.9, false],
-    [-4.3, -2.5, 0.85, true],
-    [-1.3, -2.7, 0.8, false],
-    [2.0, -2.65, 0.85, true],
-    [4.15, -2.45, 0.95, false],
-    [6.8, -2.1, 1.1, true],
-    [6.9, 0.35, 0.8, false],
-    [-7.2, 1.7, 0.75, true],
-    [7.15, 1.85, 0.7, false],
-  ];
-  for (const t of treeSpots) scene.add(tree(t[0], t[1], t[2], t[3]));
-
-  function lampPost(x, z) {
-    const g = new THREE.Group();
-    g.position.set(x, 0.02, z);
-    const pole = mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.62, 7), mat(0xaeb8c2));
-    pole.position.y = 0.32;
-    const glow = mat(0xfff1c2, { emissive: 0xffc56a, emissiveIntensity: 0.9 });
-    const lantern = mesh(rbox(0.16, 0.18, 0.16, 0.05), glow);
-    lantern.position.y = 0.58;
-    const cap = mesh(new THREE.ConeGeometry(0.12, 0.1, 8), mat(0xd5dee6));
-    cap.position.y = 0.74;
-    g.add(pole, lantern, cap);
-    return paint(g);
-  }
-  for (const p of [
-    [-4.6, 1.55],
-    [-1.5, 1.7],
-    [2.3, 1.6],
-    [4.8, 1.4],
-    [1.55, -0.7],
-    [-5.9, -1.4],
-  ]) {
-    scene.add(lampPost(p[0], p[1]));
-  }
-
-  // Flowers along the grass, stable positions.
-  const flowerColors = [0xf7b4c6, 0xffe08a, 0xd7c4f4, 0xffffff, 0xf6a0b4];
-  const flowerCount = 72;
-  const flowerGeo = new THREE.SphereGeometry(0.055, 7, 6);
-  const flowers = new THREE.InstancedMesh(
-    flowerGeo,
-    mat(0xffffff),
-    flowerCount
-  );
-  flowers.castShadow = false;
-  flowers.receiveShadow = false;
-  flowers.frustumCulled = false;
-  const dummy = new THREE.Object3D();
-  const color = new THREE.Color();
-  let rng = 7;
-  const rand = () => {
-    rng = (rng * 16807) % 2147483647;
-    return (rng & 2147483647) / 2147483647;
-  };
-  for (let i = 0; i < flowerCount; i++) {
-    const ang = rand() * Math.PI * 2;
-    const rx = 3.2 + rand() * 4.6;
-    const rz = 1.6 + rand() * 3.2;
-    let x = Math.cos(ang) * rx;
-    let z = Math.sin(ang) * rz * 0.72;
-    if (Math.hypot(x / 8, z / 5) > 0.92) {
-      x *= 0.75;
-      z *= 0.75;
-    }
-    dummy.position.set(x, 0.08, z);
-    dummy.scale.setScalar(0.7 + rand() * 0.8);
-    dummy.updateMatrix();
-    flowers.setMatrixAt(i, dummy.matrix);
-    color.setHex(flowerColors[i % flowerColors.length]);
-    flowers.setColorAt(i, color);
-  }
-  flowers.instanceColor.needsUpdate = true;
-  scene.add(flowers);
-
-  function cloud(x, y, z, s) {
-    const g = new THREE.Group();
-    g.position.set(x, y, z);
-    const m = mat(0xfffefe);
-    const parts = [
-      [0, 0, 0, 0.55],
-      [0.5, 0.08, 0, 0.4],
-      [-0.48, 0.05, 0.05, 0.38],
-      [0.15, 0.18, -0.05, 0.32],
-    ];
-    for (const p of parts) {
-      const sMesh = mesh(new THREE.SphereGeometry(p[3] * s, 10, 8), m, false);
-      sMesh.position.set(p[0] * s, p[1] * s, p[2] * s);
-      g.add(sMesh);
-    }
-    g.userData.baseX = x;
-    return g;
-  }
-  const clouds = [
-    cloud(-6.2, 4.4, -2.5, 1),
-    cloud(5.8, 4.7, -1.2, 0.85),
-    cloud(-2.2, 5.1, 2.4, 0.7),
-    cloud(3.4, 4.2, 3.2, 0.65),
-  ];
-  clouds.forEach((c) => scene.add(c));
-
-  function heart(scale, color) {
-    const g = new THREE.Group();
-    const m = mat(color);
-    const a = mesh(new THREE.SphereGeometry(0.08, 8, 6), m);
-    const b = mesh(new THREE.SphereGeometry(0.08, 8, 6), m);
-    a.position.set(-0.045, 0.03, 0);
-    b.position.set(0.045, 0.03, 0);
-    const tip = mesh(new THREE.ConeGeometry(0.1, 0.16, 8), m);
-    tip.rotation.x = Math.PI;
-    tip.position.y = -0.05;
-    g.add(a, b, tip);
-    g.scale.setScalar(scale);
-    return g;
-  }
-
-  function windowPane(w = 0.28) {
-    const g = new THREE.Group();
-    const frame = mesh(rbox(w, w, 0.04, 0.06), mat(0xfff7ee));
-    const glow = mesh(
-      rbox(w * 0.72, w * 0.72, 0.03, 0.04),
-      mat(0xfff3c9, { emissive: 0xffd48a, emissiveIntensity: 0.65 })
-    );
-    glow.position.z = 0.02;
-    g.add(frame, glow);
-    return g;
-  }
-
-  function door(color, w = 0.38, h = 0.62) {
-    const g = new THREE.Group();
-    const slab = mesh(rbox(w, h, 0.06, 0.1), mat(color));
-    const knob = mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0xf0d48a));
-    knob.position.set(w * 0.22, -0.02, 0.04);
-    g.add(slab, knob);
-    return g;
-  }
-
-  function flowerBox(x, y, z) {
-    const g = new THREE.Group();
-    g.position.set(x, y, z);
-    const box = mesh(rbox(0.46, 0.12, 0.16, 0.04), mat(0xe7b48a));
-    g.add(box);
-    const colors = [0xf6b4c8, 0xffe08a, 0xffffff];
-    for (let i = 0; i < 3; i++) {
-      const bloom = mesh(new THREE.SphereGeometry(0.06, 7, 6), mat(colors[i]));
-      bloom.position.set(-0.12 + i * 0.12, 0.1, 0.02);
-      g.add(bloom);
-    }
-    return g;
-  }
-
   function roleSign(text, accent) {
     const obj = label(text, "role-sign");
     obj.element.style.setProperty("--accent", accent);
@@ -498,253 +116,663 @@ export function createTown(canvas) {
   function namePlate(text) {
     return label(text, "name-plate");
   }
-  function taskbar() {
+  // 桌子上方的完整任務看板（底部對齊錨點，往上長）。
+  function taskboard(accent) {
+    const anchor = document.createElement("div");
+    anchor.className = "board-anchor";
     const el = document.createElement("div");
-    el.className = "taskbar";
-    el.innerHTML =
-      '<span class="lamp"></span><div class="taskbar-body"><div class="taskbar-text">讀取任務中</div><div class="taskbar-track"><div class="taskbar-fill"></div></div></div>';
-    const obj = new CSS2DObject(el);
+    el.className = "taskbar desk-board";
+    el.style.setProperty("--accent", accent);
+    el.innerHTML = '<div class="taskbar-item"><span class="lamp"></span><div class="taskbar-body"><div class="taskbar-text">讀取任務中</div></div></div>';
+    anchor.appendChild(el);
+    const obj = new CSS2DObject(anchor);
     return { el, obj };
   }
+  const hex = (n) => "#" + n.toString(16).padStart(6, "0");
 
-  function baseCottage(wall, roofColor, opts = {}) {
+  const pickables = [];
+  const houses = {};
+
+  // ---------- 房間 ----------
+  const ROOM = { x0: -10.5, x1: 10.5, z0: -9.0, z1: 4.9 };
+  const W = ROOM.x1 - ROOM.x0;
+  const D = ROOM.z1 - ROOM.z0;
+  const floor = mesh(rbox(W, 0.3, D, 0.12), mat(0xf3e2d3), false);
+  floor.position.set((ROOM.x0 + ROOM.x1) / 2, -0.15, (ROOM.z0 + ROOM.z1) / 2);
+  scene.add(floor);
+  // 粉色外框底座
+  const base = mesh(rbox(W + 0.6, 0.5, D + 0.6, 0.2), mat(0xf3b9c6), false);
+  base.position.set(floor.position.x, -0.42, floor.position.z);
+  scene.add(base);
+
+  const wallMat = mat(0xfbeee4);
+  const wainscot = mat(0xf6cdd6);
+  // 牆壁分三組：鏡頭轉到牆外面時那面牆會先藏起來，才看得到夥伴的背面
+  const walls = { back: new THREE.Group(), left: new THREE.Group(), right: new THREE.Group() };
+  scene.add(walls.back, walls.left, walls.right);
+  const backWall = mesh(rbox(W, 3.4, 0.3, 0.08), wallMat);
+  backWall.position.set(floor.position.x, 1.7, ROOM.z0 - 0.15);
+  walls.back.add(backWall);
+  const backTrim = mesh(rbox(W, 0.7, 0.34, 0.06), wainscot, false);
+  backTrim.position.set(floor.position.x, 0.35, ROOM.z0 - 0.12);
+  walls.back.add(backTrim);
+  for (const sx of [-1, 1]) {
+    const side = mesh(rbox(0.3, 3.4, D, 0.08), wallMat);
+    side.position.set(sx > 0 ? ROOM.x1 + 0.15 : ROOM.x0 - 0.15, 1.7, floor.position.z);
+    (sx > 0 ? walls.right : walls.left).add(side);
+    const st = mesh(rbox(0.34, 0.7, D, 0.06), wainscot, false);
+    st.position.set(side.position.x - sx * 0.02, 0.35, floor.position.z);
+    (sx > 0 ? walls.right : walls.left).add(st);
+  }
+
+  // 窗戶（右後方）與窗簾
+  function windowFrame(x, y, z, rotY = 0) {
     const g = new THREE.Group();
-    const w = opts.w || 1.48;
-    const d = opts.d || 1.28;
-    const h = opts.h || 1.08;
-    const body = mesh(rbox(w, h, d, 0.12, 3), mat(wall));
-    body.position.y = h / 2;
-    g.add(body);
-    const roof = mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, opts.roofH || 0.72, 4), mat(roofColor));
-    roof.rotation.y = Math.PI / 4;
-    roof.position.y = h + (opts.roofH || 0.72) * 0.36;
-    g.add(roof);
-    const eave = mat(opts.eave || 0xfff6ee);
-    for (let i = 0; i < 5; i++) {
-      const ball = mesh(new THREE.SphereGeometry(0.07, 8, 6), eave);
-      ball.position.set(-0.42 + i * 0.21, h - 0.02, d / 2 + 0.02);
-      g.add(ball);
+    const frame = mesh(rbox(2.6, 1.9, 0.12, 0.06), mat(0xfff8f0));
+    const sky = mesh(new THREE.PlaneGeometry(2.3, 1.6), mat(0xbfe3fb), false);
+    sky.position.z = 0.07;
+    g.add(frame, sky);
+    for (const [cx, cy, s] of [[-0.6, 0.3, 0.28], [0.5, -0.2, 0.34], [0.1, 0.45, 0.22]]) {
+      const c = new THREE.Group();
+      for (let i = 0; i < 3; i++) {
+        const puff = mesh(new THREE.SphereGeometry(s * (i === 1 ? 1 : 0.75), 12, 10), mat(0xffffff), false);
+        puff.scale.z = 0.3;
+        puff.position.set((i - 1) * s * 0.9, i === 1 ? s * 0.25 : 0, 0.09);
+        c.add(puff);
+      }
+      c.position.set(cx, cy, 0);
+      g.add(c);
     }
-    const dr = door(opts.door || 0xf7c3d4);
-    dr.position.set(0, 0.36, d / 2 + 0.02);
-    g.add(dr);
-    const win = windowPane();
-    win.position.set(-0.38, 0.72, d / 2 + 0.02);
-    const win2 = windowPane(0.24);
-    win2.position.set(0.4, 0.74, d / 2 + 0.02);
-    g.add(win, win2);
-    g.add(flowerBox(-0.15, 0.08, d / 2 + 0.12));
-    g.userData.roofY = h + (opts.roofH || 0.72) * 0.72;
+    const barV = mesh(rbox(0.06, 1.6, 0.06, 0.02), mat(0xfff8f0), false);
+    barV.position.z = 0.1;
+    const barH = mesh(rbox(2.3, 0.06, 0.06, 0.02), mat(0xfff8f0), false);
+    barH.position.z = 0.1;
+    g.add(barV, barH);
+    for (const sx of [-1, 1]) {
+      const curtain = mesh(new THREE.CapsuleGeometry(0.2, 1.7, 6, 12), mat(0xf6a9bd));
+      curtain.scale.z = 0.5;
+      curtain.position.set(sx * 1.45, -0.1, 0.2);
+      const tie = mesh(new THREE.TorusGeometry(0.2, 0.04, 6, 12), mat(0xf28aa6), false);
+      tie.rotation.x = Math.PI / 2;
+      tie.position.set(sx * 1.45, -0.3, 0.2);
+      g.add(curtain, tie);
+    }
+    const rod = mesh(new THREE.CylinderGeometry(0.035, 0.035, 3.3, 8), mat(0xe8b8a0), false);
+    rod.rotation.z = Math.PI / 2;
+    rod.position.set(0, 1.05, 0.2);
+    g.add(rod);
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+    return g;
+  }
+  walls.back.attach(windowFrame(4.0, 1.95, ROOM.z0 + 0.02));
+  walls.right.attach(windowFrame(ROOM.x1 - 0.02, 1.95, -3.2, -Math.PI / 2));
+
+  // 門（左後方），訪客從這裡進來
+  const doorG = new THREE.Group();
+  const doorFrame = mesh(rbox(1.5, 2.5, 0.14, 0.08), mat(0xfff8f0));
+  const doorPanel = mesh(rbox(1.24, 2.28, 0.1, 0.08), mat(0xf6b6c8));
+  doorPanel.position.set(0, -0.06, 0.07);
+  const knob = mesh(new THREE.SphereGeometry(0.06, 10, 8), mat(0xe8c070), false);
+  knob.position.set(0.42, -0.1, 0.16);
+  const heartWin = mesh(new THREE.SphereGeometry(0.16, 12, 10), mat(0xfde0ea), false);
+  heartWin.scale.z = 0.3;
+  heartWin.position.set(0, 0.55, 0.13);
+  doorG.add(doorFrame, doorPanel, knob, heartWin);
+  doorG.position.set(ROOM.x0 + 0.04, 1.25, DOOR.z);
+  doorG.rotation.y = Math.PI / 2;
+  walls.left.add(doorG);
+  const doorMat = mesh(rbox(0.8, 0.03, 1.5, 0.02), mat(0xf7c9a0), false);
+  doorMat.position.set(ROOM.x0 + 0.6, 0.015, DOOR.z);
+  scene.add(doorMat);
+
+  // 圓形粉彩地毯
+  const rug = new THREE.Group();
+  const rugColors = [0xf9c9d6, 0xd8c8f0, 0xc4e6d6, 0xfbe3b8, 0xc8def4, 0xf3d3e8];
+  for (let i = 0; i < rugColors.length; i++) {
+    const seg = mesh(
+      new THREE.CircleGeometry(2.9, 24, (i / rugColors.length) * Math.PI * 2, (Math.PI * 2) / rugColors.length),
+      mat(rugColors[i]),
+      false
+    );
+    seg.rotation.x = -Math.PI / 2;
+    rug.add(seg);
+  }
+  const rugEdge = mesh(new THREE.TorusGeometry(2.9, 0.06, 6, 48), mat(0xfff4ea), false);
+  rugEdge.rotation.x = Math.PI / 2;
+  rug.add(rugEdge);
+  rug.position.set(0, 0.012, -0.2);
+  scene.add(rug);
+
+  // ---------- 家具小工具 ----------
+  function plant(x, z, s = 1, pot = 0xf6b6c8) {
+    const g = new THREE.Group();
+    const p = mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.42, 16), mat(pot));
+    p.position.y = 0.21;
+    const rim = mesh(new THREE.TorusGeometry(0.26, 0.04, 6, 16), mat(0xfff4ea), false);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.42;
+    g.add(p, rim);
+    const leafM = mat(0x8fcf8a);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const leaf = mesh(new THREE.SphereGeometry(0.17, 10, 8), leafM);
+      leaf.scale.set(0.6, 1.2, 0.35);
+      leaf.position.set(Math.cos(a) * 0.16, 0.66 + (i % 2) * 0.12, Math.sin(a) * 0.16);
+      leaf.rotation.set(Math.sin(a) * 0.5, -a, Math.cos(a) * 0.5);
+      g.add(leaf);
+    }
+    const top = mesh(new THREE.SphereGeometry(0.16, 10, 8), mat(0x9ed898));
+    top.scale.set(0.7, 1.3, 0.5);
+    top.position.y = 0.92;
+    g.add(top);
+    g.scale.setScalar(s);
+    g.position.set(x, 0, z);
+    scene.add(g);
+    return g;
+  }
+  function chair(color) {
+    const g = new THREE.Group();
+    const seat = mesh(rbox(0.62, 0.14, 0.58, 0.06), mat(color));
+    seat.position.y = 0.4;
+    const back = mesh(rbox(0.62, 0.62, 0.12, 0.06), mat(color));
+    back.position.set(0, 0.74, -0.27);
+    const post = mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.32, 8), mat(0xfff4ea));
+    post.position.y = 0.2;
+    const foot = mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.04, 14), mat(0xfff4ea));
+    foot.position.y = 0.03;
+    g.add(seat, back, post, foot);
+    return g;
+  }
+  function desk(w, d, h, color, trim) {
+    const g = new THREE.Group();
+    const top = mesh(rbox(w, 0.12, d, 0.05), mat(trim));
+    top.position.y = h - 0.06;
+    const topColor = mesh(rbox(w - 0.08, 0.04, d - 0.08, 0.02), mat(color), false);
+    topColor.position.y = h + 0.005;
+    g.add(top, topColor);
+    const pedW = Math.min(0.5, w * 0.28);
+    for (const sx of [-1, 1]) {
+      const ped = mesh(rbox(pedW, h - 0.12, d - 0.1, 0.05), mat(color));
+      ped.position.set(sx * (w / 2 - pedW / 2 - 0.05), (h - 0.12) / 2, 0);
+      g.add(ped);
+      for (let i = 0; i < 2; i++) {
+        const drw = mesh(rbox(pedW - 0.1, (h - 0.2) / 2 - 0.06, 0.04, 0.03), mat(trim), false);
+        drw.position.set(ped.position.x, 0.12 + i * ((h - 0.2) / 2) + (h - 0.2) / 4, d / 2 - 0.04);
+        const k = mesh(new THREE.SphereGeometry(0.03, 8, 6), mat(0xe8c070), false);
+        k.position.set(ped.position.x, drw.position.y, d / 2 - 0.0);
+        g.add(drw, k);
+      }
+    }
+    const modesty = mesh(rbox(w - pedW * 2 - 0.1, h * 0.5, 0.06, 0.03), mat(color));
+    modesty.position.set(0, h * 0.55, d / 2 - 0.12);
+    g.add(modesty);
+    return g;
+  }
+  function book(color, w = 0.08, h = 0.3, dz = 0.22) {
+    return mesh(rbox(w, h, dz, 0.015), mat(color));
+  }
+  // 櫃子／書架：可以抽出的那本書放在 userData.pullBook。
+  function shelf(color, trim, kind) {
+    const g = new THREE.Group();
+    const H = 1.55;
+    const body = mesh(rbox(1.0, H, 0.5, 0.06), mat(trim));
+    body.position.y = H / 2;
+    g.add(body);
+    const back = mesh(rbox(0.9, H - 0.12, 0.04, 0.02), mat(color), false);
+    back.position.set(0, H / 2, -0.18);
+    g.add(back);
+    const bookColors = [0xf6a9bd, 0xa9cdf0, 0xf8dc8a, 0xc9b3ec, 0xa8dcc6, 0xfbd0b0];
+    let pullBook = null;
+    for (let row = 0; row < 3; row++) {
+      const y = 0.18 + row * 0.47;
+      const board = mesh(rbox(0.9, 0.04, 0.42, 0.02), mat(0xfff8f0), false);
+      board.position.set(0, y - 0.02, 0.02);
+      g.add(board);
+      if (row === 0 && kind === "drawers") {
+        for (const sx of [-1, 1]) {
+          const dr = mesh(rbox(0.4, 0.34, 0.06, 0.04), mat(color), false);
+          dr.position.set(sx * 0.215, y + 0.18, 0.23);
+          const kn = mesh(new THREE.SphereGeometry(0.03, 8, 6), mat(0xe8c070), false);
+          kn.position.set(sx * 0.215, y + 0.2, 0.27);
+          g.add(dr, kn);
+        }
+        continue;
+      }
+      let x = -0.38;
+      let i = row * 2;
+      while (x < 0.32) {
+        const bw = 0.07 + ((i * 37) % 5) * 0.012;
+        const bh = 0.28 + ((i * 13) % 4) * 0.03;
+        const b = book(bookColors[i % bookColors.length], bw, bh);
+        b.position.set(x + bw / 2, y + bh / 2, 0.04);
+        g.add(b);
+        if (row === 1 && !pullBook && x > -0.05) {
+          pullBook = b;
+          b.material = mat(0xfff0a8);
+        }
+        x += bw + 0.012;
+        i++;
+      }
+    }
+    const topDeco = new THREE.Group();
+    g.add(topDeco);
+    g.userData.pullBook = pullBook;
+    g.userData.pullBase = pullBook.position.clone();
+    g.userData.topDeco = topDeco;
+    return g;
+  }
+  function sofa(color, seats = 2) {
+    const g = new THREE.Group();
+    const w = 0.9 * seats + 0.5;
+    const base = mesh(rbox(w, 0.36, 1.0, 0.12), mat(0xfff0e4));
+    base.position.y = 0.2;
+    g.add(base);
+    for (let i = 0; i < seats; i++) {
+      const cush = mesh(rbox(0.86, 0.16, 0.8, 0.08), mat(color));
+      cush.position.set(-((seats - 1) * 0.9) / 2 + i * 0.9, 0.44, 0.06);
+      g.add(cush);
+    }
+    const back = mesh(rbox(w, 0.7, 0.3, 0.14), mat(0xfff0e4));
+    back.position.set(0, 0.62, -0.38);
+    g.add(back);
+    for (const sx of [-1, 1]) {
+      const arm = mesh(rbox(0.28, 0.56, 1.0, 0.12), mat(0xfff0e4));
+      arm.position.set(sx * (w / 2 - 0.1), 0.4, 0);
+      g.add(arm);
+    }
+    const pillow = mesh(rbox(0.4, 0.38, 0.14, 0.12), mat(0xfbd0dc));
+    pillow.position.set(-w / 2 + 0.45, 0.66, -0.18);
+    pillow.rotation.z = 0.2;
+    g.add(pillow);
     return g;
   }
 
-  const houses = {};
-  const pickables = [];
-
-  function placeHouse(id, group) {
-    const spot = LAYOUT[id];
-    group.position.set(spot.x, 0.02, spot.z);
-    group.rotation.y = spot.rot;
-    group.userData.pick = id;
-    scene.add(group);
-    houses[id] = group;
-    pickables.push(group);
-    return group;
-  }
-
-  // Grok Bot — pink cottage
-  {
-    const g = baseCottage(0xf8c9d6, 0xf199b4, { door: 0xef7fa3, eave: 0xffe3ee });
-    const heartDeco = heart(0.85, 0xf2789f);
-    heartDeco.position.set(0.42, 1.15, 0.62);
-    g.add(heartDeco);
-    const sign = roleSign("團隊目標", "#f7b7cb");
-    sign.position.set(0, 2.15, 0);
-    g.add(sign);
-    const bar = taskbar();
-    bar.obj.position.set(-0.12, 3.1, 0);
-    g.add(bar.obj);
-    g.userData.taskbar = bar.el;
-    placeHouse("grok", paint(g));
-  }
-
-  // 聽語秘書 — blue roof, satellite dish
-  {
-    const g = baseCottage(0xf6ead8, 0x8eb7e6, {
-      door: 0x7eaddf,
-      eave: 0xd7ebfa,
-      roofH: 0.78,
-    });
-    const dish = new THREE.Group();
-    const pole = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.32, 6), mat(0xe7eef5));
-    pole.position.y = 0.16;
-    const bowl = mesh(new THREE.ConeGeometry(0.16, 0.08, 12), mat(0xf7fbfe));
-    bowl.rotation.z = Math.PI / 2 + 0.5;
-    bowl.position.set(0.12, 0.34, 0);
-    const knob = mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0xd5e2ef));
-    knob.position.set(0.22, 0.38, 0);
-    dish.add(pole, bowl, knob);
-    dish.position.set(0.42, 1.35, -0.15);
-    g.add(dish);
-    g.userData.dish = dish;
-    const round = windowPane(0.22);
-    round.position.set(0, 1.42, 0.15);
-    g.add(round);
-    const sign = roleSign("語音協助", "#b9d7f5");
-    sign.position.set(0, 2.25, 0);
-    g.add(sign);
-    const bar = taskbar();
-    bar.obj.position.set(0, 3.18, 0);
-    g.add(bar.obj);
-    g.userData.taskbar = bar.el;
-    placeHouse("tingyu", paint(g));
-  }
-
-  // 法寶 — lavender temple
-  {
-    const g = new THREE.Group();
-    const step = mesh(rbox(1.7, 0.16, 1.35, 0.06), mat(0xe6dcf6));
-    step.position.y = 0.08;
-    const step2 = mesh(rbox(1.45, 0.12, 1.15, 0.05), mat(0xf4eefe));
-    step2.position.y = 0.2;
-    g.add(step, step2);
-    const cols = [
-      [-0.5, 0.42],
-      [0.5, 0.42],
-      [-0.5, -0.28],
-      [0.5, -0.28],
-    ];
-    for (const c of cols) {
-      const col = mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.85, 8), mat(0xf7f2fc));
-      col.position.set(c[0], 0.68, c[1]);
-      g.add(col);
-    }
-    const dome = mesh(new THREE.SphereGeometry(0.62, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xcbb6e8));
-    dome.position.y = 1.15;
-    g.add(dome);
-    const beam = new THREE.Group();
-    const post = mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.28, 6), mat(0xe6c56e));
-    post.position.y = 0.16;
-    const bar = mesh(rbox(0.36, 0.035, 0.035, 0.01), mat(0xe6c56e));
-    bar.position.y = 0.3;
-    beam.add(post, bar);
-    for (const x of [-0.13, 0.13]) {
-      const pan = mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.025, 8), mat(0xf0d78a));
-      pan.position.set(x, 0.2, 0);
-      beam.add(pan);
-    }
-    beam.position.set(0, 1.55, 0);
-    g.add(beam);
-    g.userData.scales = beam;
-    const frontScales = beam.clone();
-    frontScales.position.set(0, 0.45, 0.78);
-    frontScales.scale.setScalar(0.85);
-    g.add(frontScales);
-    const sign = roleSign("法律整理", "#d5c6f2");
-    sign.position.set(0, 2.35, 0.2);
-    g.add(sign);
-    const tb = taskbar();
-    tb.obj.position.set(0, 3.16, 0);
-    g.add(tb.obj);
-    g.userData.taskbar = tb.el;
-    g.userData.roofY = 1.8;
-    placeHouse("fabao", paint(g));
-  }
-
-  // 豆花 — yellow bakery
-  {
-    const g = baseCottage(0xf8e2a8, 0xf0c36e, { door: 0xe7a15a, eave: 0xfff1c9, h: 1.02 });
-    const awning = new THREE.Group();
-    for (let i = 0; i < 6; i++) {
-      const stripe = mesh(rbox(0.16, 0.08, 0.42, 0.02), mat(i % 2 ? 0xf7b7c8 : 0xfff7ee));
-      stripe.position.set(-0.4 + i * 0.16, 0, 0);
-      awning.add(stripe);
-    }
-    awning.position.set(0, 0.78, 0.82);
-    awning.rotation.x = 0.35;
-    g.add(awning);
-    const cake = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.08, 10), mat(0xf7c1d4));
-    cake.position.set(0.42, 0.55, 0.7);
-    g.add(cake);
-    const sign = roleSign("甜點支援", "#f6d98a");
-    sign.position.set(0, 2.12, 0);
-    g.add(sign);
-    const tb = taskbar();
-    tb.obj.position.set(0, 3.04, 0);
-    g.add(tb.obj);
-    g.userData.taskbar = tb.el;
-    placeHouse("douhua", paint(g));
-  }
-
-  // 鐵算盤 — mint house, bead roof
-  {
-    const g = new THREE.Group();
-    const body = mesh(rbox(1.55, 1.05, 1.3, 0.12, 3), mat(0xd7efe4));
-    body.position.y = 0.62;
-    g.add(body);
-    const trim = mesh(rbox(1.7, 0.12, 1.46, 0.05), mat(0xf7d5e2));
-    trim.position.y = 1.16;
-    g.add(trim);
-    const bead = mat(0xf7c9d8);
-    const bead2 = mat(0xffe3a3);
-    const bead3 = mat(0xb7e0d4);
-    const beadColors = [bead, bead2, bead3, bead, bead2];
-    for (let row = 0; row < 4; row++) {
-      for (let col = 0; col < 7; col++) {
-        const b = mesh(new THREE.SphereGeometry(0.07, 7, 6), beadColors[(row + col) % beadColors.length]);
-        b.position.set(-0.48 + col * 0.16, 1.32 + row * 0.11, 0.15 - row * 0.12);
+  // ---------- 桌上小物 ----------
+  const deskItems = {
+    douhua(g, h) {
+      const plate = mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 18), mat(0xfff8f0));
+      plate.position.set(-0.72, h + 0.02, 0.2);
+      const cake = mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.2, 18), mat(0xfbd0dc));
+      cake.position.set(-0.72, h + 0.13, 0.2);
+      const cream = mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 18), mat(0xfff8f0));
+      cream.position.set(-0.72, h + 0.25, 0.2);
+      const berry = mesh(new THREE.SphereGeometry(0.06, 10, 8), mat(0xf0606e));
+      berry.scale.y = 1.2;
+      berry.position.set(-0.72, h + 0.33, 0.2);
+      g.add(plate, cake, cream, berry);
+      const cup = (x, z, frost) => {
+        const base = mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.1, 12), mat(0xfff0c4));
+        base.position.set(x, h + 0.05, z);
+        const top = mesh(new THREE.SphereGeometry(0.09, 12, 10), mat(frost));
+        top.scale.y = 0.8;
+        top.position.set(x, h + 0.13, z);
+        const tip = mesh(new THREE.SphereGeometry(0.03, 8, 6), mat(0xf0606e), false);
+        tip.position.set(x, h + 0.21, z);
+        g.add(base, top, tip);
+      };
+      cup(0.05, 0.18, 0xf6a9bd);
+      cup(0.3, 0.05, 0xc9b3ec);
+      const mac = [0xa8dcc6, 0xf6a9bd, 0xf8dc8a];
+      mac.forEach((c, i) => {
+        const m = mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 14), mat(c));
+        m.position.set(0.55, h + 0.03 + i * 0.055, 0.2);
+        g.add(m);
+      });
+    },
+    fabao(g, h) {
+      const s = new THREE.Group();
+      const gold = mat(0xe9c46a);
+      const baseS = mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.05, 14), gold);
+      baseS.position.y = 0.025;
+      const pole = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 8), gold);
+      pole.position.y = 0.28;
+      const beam = new THREE.Group();
+      beam.position.y = 0.52;
+      const bar = mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8), gold);
+      bar.rotation.z = Math.PI / 2;
+      beam.add(bar);
+      for (const sx of [-1, 1]) {
+        const pan = mesh(new THREE.SphereGeometry(0.1, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(0xf2d6f0));
+        pan.position.set(sx * 0.27, -0.16, 0);
+        const cord = mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 4), gold, false);
+        cord.position.set(sx * 0.27, -0.08, 0);
+        beam.add(pan, cord);
+      }
+      const knobS = mesh(new THREE.SphereGeometry(0.04, 10, 8), gold);
+      knobS.position.y = 0.56;
+      s.add(baseS, pole, beam, knobS);
+      s.position.set(0.7, h, 0.15);
+      g.add(s);
+      g.userData.scales = beam;
+      const bc = [0xf6a9bd, 0xa9cdf0, 0xc9b3ec, 0xfff0c4];
+      bc.forEach((c, i) => {
+        const b = mesh(rbox(0.42, 0.07, 0.3, 0.02), mat(c));
+        b.position.set(-0.5, h + 0.04 + i * 0.075, 0.05);
+        b.rotation.y = (i % 2 ? 0.12 : -0.08);
         g.add(b);
+      });
+    },
+    tingyu(g, h) {
+      const nb = new THREE.Group();
+      for (const sx of [-1, 1]) {
+        const page = mesh(rbox(0.26, 0.02, 0.34, 0.01), mat(0xfffaf3));
+        page.position.set(sx * 0.135, 0, 0);
+        page.rotation.z = sx * -0.06;
+        nb.add(page);
+      }
+      const cover = mesh(rbox(0.56, 0.015, 0.38, 0.01), mat(0x8fb6e0), false);
+      cover.position.y = -0.012;
+      nb.add(cover);
+      for (let i = 0; i < 4; i++) {
+        const line = mesh(rbox(0.18, 0.004, 0.012, 0.002), mat(0xb8c8dc), false);
+        line.position.set(0.14, 0.014, -0.1 + i * 0.06);
+        nb.add(line);
+      }
+      nb.position.set(-0.05, h + 0.02, 0.05);
+      g.add(nb);
+      const pen = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 8), mat(0x6f9fd8));
+      pen.rotation.z = Math.PI / 2;
+      pen.rotation.y = 0.5;
+      pen.position.set(0.32, h + 0.02, 0.2);
+      g.add(pen);
+      // 耳麥
+      const hs = new THREE.Group();
+      const band = mesh(new THREE.TorusGeometry(0.11, 0.015, 8, 16, Math.PI), mat(0xf6b6cb));
+      hs.add(band);
+      for (const sx of [-1, 1]) {
+        const cup = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 12), mat(0xf6b6cb));
+        cup.rotation.z = Math.PI / 2;
+        cup.position.set(sx * 0.11, 0, 0);
+        hs.add(cup);
+      }
+      const mic = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 6), mat(0x8a8a9a), false);
+      mic.rotation.z = 1.0;
+      mic.position.set(-0.15, -0.04, 0.03);
+      hs.add(mic);
+      hs.position.set(-0.6, h + 0.06, -0.05);
+      hs.rotation.set(-1.3, 0.3, 0);
+      g.add(hs);
+      // 文件盒
+      const tray = mesh(rbox(0.36, 0.2, 0.26, 0.03), mat(0x8fb6e0));
+      tray.position.set(0.58, h + 0.1, -0.12);
+      g.add(tray);
+      for (let i = 0; i < 4; i++) {
+        const f = mesh(rbox(0.3, 0.26, 0.02, 0.005), mat(i % 2 ? 0xfffaf3 : 0xd9ebfa), false);
+        f.position.set(0.58, h + 0.2, -0.2 + i * 0.05);
+        g.add(f);
+      }
+    },
+    tiesuan(g, h) {
+      const ab = new THREE.Group();
+      const wood = mat(0xd8a874);
+      const frame = mesh(rbox(0.5, 0.36, 0.05, 0.02), wood);
+      ab.add(frame);
+      const inner = mesh(rbox(0.44, 0.3, 0.03, 0.01), mat(0xfff4ea), false);
+      inner.position.z = 0.012;
+      ab.add(inner);
+      const beadC = [0xf6a9bd, 0xa9cdf0, 0xf8dc8a, 0xa8dcc6, 0xc9b3ec];
+      for (let r = 0; r < 5; r++) {
+        const y = -0.12 + r * 0.06;
+        const rod = mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.44, 5), mat(0xc0a080), false);
+        rod.rotation.z = Math.PI / 2;
+        rod.position.set(0, y, 0.03);
+        ab.add(rod);
+        for (let j = 0; j < 5; j++) {
+          const bead = mesh(new THREE.SphereGeometry(0.024, 8, 6), mat(beadC[r]), false);
+          bead.scale.set(1.2, 0.8, 0.8);
+          bead.position.set(-0.16 + j * 0.06 + (j > 2 ? 0.06 : 0), y, 0.035);
+          ab.add(bead);
+        }
+      }
+      ab.position.set(0.5, h + 0.2, -0.1);
+      ab.rotation.x = -0.25;
+      g.add(ab);
+      // 帳本
+      const ledger = new THREE.Group();
+      const lc = mesh(rbox(0.5, 0.03, 0.36, 0.01), mat(0x8bc4a8));
+      const lp = mesh(rbox(0.46, 0.02, 0.32, 0.01), mat(0xfffaf3), false);
+      lp.position.y = 0.022;
+      ledger.add(lc, lp);
+      for (let i = 0; i < 5; i++) {
+        const line = mesh(rbox(0.38, 0.004, 0.01, 0.002), mat(0xc8dcd0), false);
+        line.position.set(0, 0.034, -0.12 + i * 0.06);
+        ledger.add(line);
+      }
+      ledger.position.set(-0.1, h + 0.02, 0.08);
+      g.add(ledger);
+      // 計算機
+      const calc = mesh(rbox(0.2, 0.04, 0.27, 0.03), mat(0xfff4ea));
+      calc.position.set(-0.6, h + 0.02, 0.12);
+      g.add(calc);
+      const scr = mesh(rbox(0.15, 0.01, 0.06, 0.005), mat(0xbfe3d0), false);
+      scr.position.set(-0.6, h + 0.045, 0.03);
+      g.add(scr);
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const k = mesh(rbox(0.035, 0.015, 0.035, 0.008), mat(0xa9cdf0), false);
+          k.position.set(-0.65 + c * 0.05, h + 0.045, 0.1 + r * 0.05);
+          g.add(k);
+        }
+      }
+      // 金幣
+      for (let i = 0; i < 6; i++) {
+        const coin = mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.015, 14), mat(0xf2c75c));
+        coin.position.set(0.2 + (i % 3) * 0.12, h + 0.01 + Math.floor(i / 3) * 0.016, 0.28 - (i % 2) * 0.03);
+        g.add(coin);
+      }
+    },
+    grok(g, h) {
+      const mon = new THREE.Group();
+      const screen = mesh(rbox(0.62, 0.42, 0.05, 0.04), mat(0xf6b6cb));
+      screen.position.y = 0.38;
+      const glow = mesh(new THREE.PlaneGeometry(0.54, 0.34), mat(0xfde8f0), false);
+      glow.position.set(0, 0.38, -0.028);
+      glow.rotation.y = Math.PI;
+      const neck = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8), mat(0xf6b6cb));
+      neck.position.y = 0.1;
+      const foot = mesh(rbox(0.26, 0.03, 0.16, 0.015), mat(0xf6b6cb));
+      foot.position.y = 0.015;
+      const heartLogo = mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0xfff4ea), false);
+      heartLogo.position.set(0, 0.38, 0.03);
+      mon.add(screen, glow, neck, foot, heartLogo);
+      mon.position.set(0.45, h, -0.12);
+      mon.rotation.y = Math.PI + 0.45;
+      g.add(mon);
+      g.userData.screenGlow = glow;
+      const kb = mesh(rbox(0.56, 0.035, 0.2, 0.02), mat(0xfde0ea));
+      kb.position.set(-0.1, h + 0.02, -0.05);
+      g.add(kb);
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 9; c++) {
+          const k = mesh(rbox(0.045, 0.012, 0.045, 0.006), mat(0xffffff), false);
+          k.position.set(-0.3 + c * 0.05, h + 0.042, -0.11 + r * 0.055);
+          g.add(k);
+        }
+      }
+      const mouse = mesh(new THREE.SphereGeometry(0.05, 10, 8), mat(0xffffff));
+      mouse.scale.set(0.8, 0.5, 1.1);
+      mouse.position.set(-0.5, h + 0.02, 0.0);
+      g.add(mouse);
+      const mug = mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.12, 12), mat(0xfff4ea));
+      mug.position.set(-0.62, h + 0.06, 0.22);
+      g.add(mug);
+    },
+  };
+
+  // ---------- 總裁最大的桌子（最後面中間） ----------
+  {
+    const g = new THREE.Group();
+    const h = 0.86;
+    const big = desk(3.6, 1.4, h, 0xfbd3dd, 0xfff4e8);
+    g.add(big);
+    const armchair = new THREE.Group();
+    const seat = mesh(rbox(1.0, 0.24, 0.9, 0.1), mat(0xfbd3dd));
+    seat.position.y = 0.48;
+    const back = mesh(rbox(1.1, 1.2, 0.26, 0.14), mat(0xfff0e4));
+    back.position.set(0, 1.08, -0.4);
+    const cushion = mesh(rbox(0.7, 0.6, 0.12, 0.1), mat(0xf6b6c8));
+    cushion.position.set(0, 1.0, -0.24);
+    const baseC = mesh(rbox(1.0, 0.36, 0.86, 0.1), mat(0xfff0e4));
+    baseC.position.y = 0.2;
+    armchair.add(seat, back, cushion, baseC);
+    for (const sx of [-1, 1]) {
+      const arm = mesh(rbox(0.22, 0.42, 0.86, 0.1), mat(0xfff0e4));
+      arm.position.set(sx * 0.6, 0.62, 0);
+      armchair.add(arm);
+    }
+    armchair.position.set(0, 0, -1.25);
+    g.add(armchair);
+    const vase = mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.26, 14), mat(0xf6a9bd));
+    vase.position.set(-1.1, h + 0.13, 0.1);
+    g.add(vase);
+    const fc = [0xf6a9bd, 0xfff0a8, 0xc9b3ec, 0xffffff, 0xa9cdf0];
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const f = mesh(new THREE.SphereGeometry(0.07, 8, 6), mat(fc[i % fc.length]));
+      f.position.set(-1.1 + Math.cos(a) * 0.12, h + 0.36 + (i % 2) * 0.05, 0.1 + Math.sin(a) * 0.12);
+      g.add(f);
+    }
+    const pad = mesh(rbox(0.9, 0.02, 0.6, 0.01), mat(0xfff8f0), false);
+    pad.position.set(0.15, h + 0.01, 0.05);
+    g.add(pad);
+    const pen = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.3, 8), mat(0xe9c46a));
+    pen.rotation.z = Math.PI / 2;
+    pen.position.set(0.3, h + 0.03, 0.25);
+    g.add(pen);
+    const plaque = mesh(rbox(0.6, 0.18, 0.1, 0.04), mat(0xe9c46a));
+    plaque.position.set(0.95, h + 0.09, 0.4);
+    g.add(plaque);
+    const crown = new THREE.Group();
+    for (let i = 0; i < 5; i++) {
+      const sp = mesh(new THREE.ConeGeometry(0.04, 0.1, 6), mat(0xf2c75c), false);
+      sp.position.set(-0.1 + i * 0.05, 0.08, 0);
+      crown.add(sp);
+    }
+    const band = mesh(rbox(0.28, 0.06, 0.06, 0.02), mat(0xf2c75c), false);
+    band.position.y = 0.03;
+    crown.add(band);
+    crown.position.set(0.95, h + 0.18, 0.4);
+    g.add(crown);
+    g.position.set(PRESIDENT.x, 0, PRESIDENT.z);
+    g.userData.pick = "president";
+    scene.add(g);
+    pickables.push(g);
+    houses.president = g;
+    const sign = roleSign("總裁的辦公桌", "#fde0ea");
+    sign.element.classList.add("cabin-sign", "ceo-sign");
+    sign.position.set(PRESIDENT.x - 0.9, 2.75, PRESIDENT.z - 0.9);
+    scene.add(sign);
+  }
+
+  // ---------- 沙發角（訪客坐這裡） ----------
+  const sofaG = new THREE.Group();
+  const sofaMain = sofa(0xf6b6c8, 3);
+  sofaG.add(sofaMain);
+  const table = new THREE.Group();
+  const tTop = mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 20), mat(0xfff4e8));
+  tTop.position.y = 0.38;
+  const tLeg = mesh(new THREE.CylinderGeometry(0.1, 0.18, 0.36, 12), mat(0xf6cdd6));
+  tLeg.position.y = 0.18;
+  const tea = mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.1, 10), mat(0xa9cdf0));
+  tea.position.set(0.15, 0.47, 0.05);
+  const tea2 = mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.1, 10), mat(0xf8dc8a));
+  tea2.position.set(-0.18, 0.47, -0.08);
+  table.add(tTop, tLeg, tea, tea2);
+  table.position.set(0, 0, 1.25);
+  sofaG.add(table);
+  sofaG.position.set(SOFA.x, 0, SOFA.z);
+  sofaG.rotation.y = Math.PI / 2;
+  sofaG.userData.pick = "sofa";
+  scene.add(sofaG);
+  pickables.push(sofaG);
+  houses.sofa = sofaG;
+  const sofaAnchor = document.createElement("div");
+  sofaAnchor.className = "board-anchor";
+  const sofaBoard = document.createElement("div");
+  sofaBoard.className = "sofa-board";
+  sofaBoard.innerHTML = '<div class="sofa-head">🛋️ 訪客沙發（門口在左後方）</div><div class="sofa-body">今天還沒有訪客。</div>';
+  sofaAnchor.appendChild(sofaBoard);
+  const sofaLabel = new CSS2DObject(sofaAnchor);
+  sofaLabel.position.set(SOFA.x + 0.9, 2.0, SOFA.z - 1.5);
+  scene.add(sofaLabel);
+  const guestSeats = [0, -0.9, 0.9].map((lx) => ({
+    x: SOFA.x + 0.12,
+    z: SOFA.z - lx,
+    y: 0.17,
+    rot: Math.PI / 2,
+    approach: new THREE.Vector3(SOFA.x + 0.75, 0, SOFA.z - lx),
+  }));
+  const doorIn = new THREE.Vector3(ROOM.x0 + 0.35, 0, DOOR.z);
+  const guestPath = [new THREE.Vector3(ROOM.x0 + 1.6, 0, DOOR.z + 0.9), new THREE.Vector3(SOFA.x + 1.9, 0, SOFA.z - 1.6)];
+
+  // ---------- 其他擺設 ----------
+  {
+    // 後牆粉色衣櫃
+    const ward = new THREE.Group();
+    for (const sx of [-1, 1]) {
+      const body = mesh(rbox(0.95, 2.3, 0.6, 0.1), mat(0xfff0e4));
+      body.position.set(sx * 0.5, 1.15, 0);
+      const panel = mesh(rbox(0.75, 1.9, 0.05, 0.08), mat(0xf6b6c8), false);
+      panel.position.set(sx * 0.5, 1.2, 0.31);
+      const k = mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(0xe8c070), false);
+      k.position.set(sx * 0.12, 1.2, 0.36);
+      ward.add(body, panel, k);
+    }
+    ward.position.set(7.9, 0, ROOM.z0 + 0.35);
+    scene.add(ward);
+    const ward2 = ward.clone();
+    ward2.position.set(-6.6, 0, ROOM.z0 + 0.35);
+    scene.add(ward2);
+    // 抽屜櫃＋星星燈
+    const dresser = new THREE.Group();
+    const dbody = mesh(rbox(1.2, 1.1, 0.6, 0.08), mat(0xfff0e4));
+    dbody.position.y = 0.55;
+    dresser.add(dbody);
+    for (let r = 0; r < 3; r++) {
+      for (const sx of [-1, 1]) {
+        const dr = mesh(rbox(0.5, 0.28, 0.05, 0.04), mat(0xf6b6c8), false);
+        dr.position.set(sx * 0.28, 0.22 + r * 0.33, 0.31);
+        dresser.add(dr);
       }
     }
-    const dr = door(0x8eb7e0);
-    dr.position.set(0, 0.4, 0.68);
-    g.add(dr);
-    const w1 = windowPane(0.26);
-    w1.position.set(-0.42, 0.72, 0.68);
-    const w2 = windowPane(0.26);
-    w2.position.set(0.42, 0.72, 0.68);
-    g.add(w1, w2, flowerBox(0, 0.08, 0.82));
-    const sign = roleSign("金流紀錄", "#b7e3d4");
-    sign.position.set(0, 2.15, 0);
-    g.add(sign);
-    const tb = taskbar();
-    tb.obj.position.set(0.12, 3.1, 0);
-    g.add(tb.obj);
-    g.userData.taskbar = tb.el;
-    g.userData.roofY = 1.7;
-    placeHouse("tiesuan", paint(g));
+    const star = new THREE.Group();
+    const shape = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+      const r = i % 2 ? 0.08 : 0.2;
+      if (i === 0) shape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    const starM = mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02 }), mat(0xfff0a8, { emissive: 0xfff0a8, emissiveIntensity: 0.4 }));
+    starM.position.y = 0.32;
+    const stem = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.2, 6), mat(0xe8c070));
+    stem.position.y = 0.1;
+    star.add(starM, stem);
+    star.position.set(0.3, 1.1, 0);
+    dresser.add(star);
+    const radio = mesh(rbox(0.36, 0.24, 0.18, 0.06), mat(0xf6b6c8));
+    radio.position.set(-0.3, 1.22, 0);
+    dresser.add(radio);
+    dresser.position.set(ROOM.x1 - 0.5, 0, -6.6);
+    dresser.rotation.y = -Math.PI / 2;
+    scene.add(dresser);
+    // 植物
+    plant(ROOM.x0 + 0.6, ROOM.z0 + 0.6, 1.3, 0xc9b3ec);
+    plant(-3.0, ROOM.z0 + 0.6, 1.0);
+    plant(2.4, ROOM.z0 + 0.6, 1.0, 0xa9cdf0);
+    plant(ROOM.x1 - 0.6, ROOM.z0 + 0.6, 1.2);
+    plant(ROOM.x0 + 0.55, -3.9, 1.0, 0xa8dcc6);
+    plant(ROOM.x0 + 0.55, 0.6, 1.0, 0xf8dc8a);
+    plant(ROOM.x1 - 0.6, -0.4, 1.1, 0xc9b3ec);
+    plant(-2.5, 4.3, 1.1, 0xf8dc8a);
+    plant(2.5, 4.3, 1.1);
+    plant(ROOM.x1 - 0.6, 4.3, 1.0, 0xa9cdf0);
+    // 執行長搬走後，右前方空出來放一組植物
+    plant(4.6, 2.4, 1.25, 0xf6b6c8);
+    plant(5.6, 3.1, 0.95, 0xc9b3ec);
   }
-
-  // 總裁的山上小屋
-  {
-    const g = new THREE.Group();
-    const mound = mesh(new THREE.SphereGeometry(1.15, 16, 12), mat(0xc6e2ae), false);
-    mound.scale.y = 0.28;
-    mound.position.y = 0.02;
-    g.add(mound);
-    const body = mesh(rbox(1.25, 0.85, 1.05, 0.1, 3), mat(0xf6d7b8));
-    body.position.y = 0.58;
-    g.add(body);
-    const roof = mesh(new THREE.ConeGeometry(0.95, 0.62, 4), mat(0xe7a08a));
-    roof.rotation.y = Math.PI / 4;
-    roof.position.y = 1.2;
-    g.add(roof);
-    const chimney = mesh(rbox(0.16, 0.32, 0.16, 0.03), mat(0xd9c2be));
-    chimney.position.set(0.32, 1.25, -0.15);
-    g.add(chimney);
-    const dr = door(0xc98a6a, 0.32, 0.5);
-    dr.position.set(0, 0.4, 0.54);
-    g.add(dr);
-    const win = windowPane(0.22);
-    win.position.set(-0.32, 0.62, 0.54);
-    g.add(win);
-    const sign = label("總裁的山上小屋", "role-sign cabin-sign");
-    sign.position.set(0.15, 1.62, 0.2);
-    g.add(sign);
-    g.position.y = 0.12;
-    placeHouse("president", paint(g));
-  }
-
   function bow(color) {
     const g = new THREE.Group();
     const m = mat(color);
@@ -792,24 +820,24 @@ export function createTown(canvas) {
       const t = n === 1 ? 0.5 : i / (n - 1);
       const bang = mesh(new THREE.SphereGeometry(opts.r || 0.075, 10, 8), m);
       bang.scale.set(opts.sx || 0.95, opts.sy || 0.72, opts.sz || 0.62);
-      bang.position.set(-spread + t * spread * 2, y - Math.abs(t - 0.5) * 0.04, z);
+      bang.position.set(-spread + t * spread * 2, y + 0.065 - Math.abs(t - 0.5) * 0.05, z - 0.03);
       head.add(bang);
     }
   }
 
   function makeEyes(head) {
     const groups = [];
-    for (const x of [-0.1, 0.1]) {
+    for (const x of [-0.11, 0.11]) {
       const eg = new THREE.Group();
-      eg.position.set(x, 0.02, 0.275);
+      eg.position.set(x, -0.025, 0.272);
       const white = mesh(new THREE.SphereGeometry(0.072, 12, 10), mat(0xfffdfb), false);
-      white.scale.set(1.02, 1.22, 0.62);
-      const iris = mesh(new THREE.SphereGeometry(0.048, 10, 8), mat(0x4a342e), false);
+      white.scale.set(1.2, 1.38, 0.6);
+      const iris = mesh(new THREE.SphereGeometry(0.058, 12, 10), mat(0x4a342e), false);
       iris.scale.set(1, 1.05, 0.7);
       iris.position.set(0, -0.006, 0.028);
-      const pupil = mesh(new THREE.SphereGeometry(0.028, 8, 7), mat(0x241816), false);
+      const pupil = mesh(new THREE.SphereGeometry(0.032, 8, 7), mat(0x241816), false);
       pupil.position.set(0, -0.008, 0.046);
-      const shine = mesh(new THREE.SphereGeometry(0.02, 8, 6), mat(0xffffff), false);
+      const shine = mesh(new THREE.SphereGeometry(0.025, 8, 6), mat(0xffffff), false);
       shine.position.set(0.016, 0.018, 0.058);
       const shine2 = mesh(new THREE.SphereGeometry(0.009, 6, 5), mat(0xffffff), false);
       shine2.position.set(-0.014, -0.01, 0.056);
@@ -823,6 +851,7 @@ export function createTown(canvas) {
       brow.scale.set(1.15, 0.22, 0.35);
       brow.position.set(x, 0.1, 0.26);
       brow.rotation.z = x > 0 ? -0.12 : 0.12;
+      brow.visible = false;
       head.add(brow);
     }
     const smile = mesh(
@@ -831,12 +860,13 @@ export function createTown(canvas) {
       false
     );
     smile.rotation.z = Math.PI;
-    smile.position.set(0, -0.07, 0.29);
+    smile.scale.setScalar(0.7);
+    smile.position.set(0, -0.125, 0.3);
     head.add(smile);
     for (const x of [-0.155, 0.155]) {
       const blush = mesh(new THREE.SphereGeometry(0.048, 8, 6), mat(0xf3a8aa), false);
       blush.scale.set(1.25, 0.7, 0.4);
-      blush.position.set(x, -0.035, 0.255);
+      blush.position.set(x * 1.12, -0.085, 0.245);
       head.add(blush);
     }
     return groups;
@@ -844,9 +874,10 @@ export function createTown(canvas) {
 
   function chibi(opts) {
     const root = new THREE.Group();
-    const skin = mat(opts.skin || 0xf8cbb8);
+    const skin = mat(opts.skin || 0xffdccb);
     const head = new THREE.Group();
-    head.position.y = 1.0;
+    head.position.y = 1.1;
+    head.scale.setScalar(opts.headScale || 1.22);
     const skull = mesh(new THREE.SphereGeometry(0.33, 22, 18), skin);
     skull.scale.set(1.02, 1.0, 0.96);
     head.add(skull);
@@ -857,6 +888,13 @@ export function createTown(canvas) {
       head.add(cheek);
     }
     const eyes = makeEyes(head);
+    const smile = head.children.find((c) => c.geometry?.type === "TorusGeometry" && c.position.y < -0.1) || null;
+    // 說話用的嘴巴（平常藏起來，說話時一開一合）
+    const mouth = mesh(new THREE.SphereGeometry(0.032, 12, 10), mat(0x8e3a48), false);
+    mouth.scale.set(1.0, 0.2, 0.35);
+    mouth.position.set(0, -0.135, 0.305);
+    mouth.visible = false;
+    head.add(mouth);
     if (opts.hair) opts.hair(head);
     if (opts.extraHead) opts.extraHead(head);
     root.add(head);
@@ -900,7 +938,7 @@ export function createTown(canvas) {
     }
 
     const legGeo = new THREE.CapsuleGeometry(0.055, 0.12, 4, 8);
-    const legMat = mat(opts.legs || opts.skin || 0xf8cbb8);
+    const legMat = mat(opts.legs || opts.skin || 0xffdccb);
     const hipL = new THREE.Group();
     hipL.position.set(-0.075, 0.36, 0);
     const legL = mesh(legGeo, legMat);
@@ -960,13 +998,13 @@ export function createTown(canvas) {
     const bubbleEl = document.createElement("div");
     bubbleEl.className = "bubble";
     const bubble = new CSS2DObject(bubbleEl);
-    bubble.position.set(0, 1.95, 0);
+    bubble.position.set(0, 2.15, 0);
     bubble.visible = false;
     root.add(bubble);
 
     return {
       group: root,
-      parts: { head, leftLeg: hipL, rightLeg: hipR, leftArm: armL, rightArm: armR, eyes },
+      parts: { head, leftLeg: hipL, rightLeg: hipR, leftArm: armL, rightArm: armR, eyes, mouth, smile, handL, handR },
       bubble,
       bubbleEl,
     };
@@ -986,8 +1024,8 @@ export function createTown(canvas) {
     }
   }
 
-  const built = {
-    grok: chibi({
+  const builtOpts = {
+    grok: ({
       dress: 0xf7b4c8,
       shirt: 0xf7b4c8,
       skirt: true,
@@ -1021,7 +1059,7 @@ export function createTown(canvas) {
         head.add(hp);
       },
     }),
-    tingyu: chibi({
+    tingyu: ({
       dress: 0xfff8f2,
       shirt: 0xfff8f2,
       jumper: 0xa8ccee,
@@ -1065,7 +1103,7 @@ export function createTown(canvas) {
       propPos: [0, 0.5, 0.24],
       propRot: [0.18, 0, 0],
     }),
-    fabao: chibi({
+    fabao: ({
       dress: 0xc4a7e8,
       shirt: 0xc4a7e8,
       skirt: true,
@@ -1098,7 +1136,7 @@ export function createTown(canvas) {
       propPos: [0, 0.5, 0.24],
       propRot: [0.18, 0, 0],
     }),
-    douhua: chibi({
+    douhua: ({
       dress: 0xf6d889,
       shirt: 0xf6d889,
       skirt: true,
@@ -1128,7 +1166,7 @@ export function createTown(canvas) {
       },
       propPos: [0, 0.52, 0.22],
     }),
-    tiesuan: chibi({
+    tiesuan: ({
       dress: 0xfff8f2,
       shirt: 0xfff8f2,
       vest: 0xa9ddd0,
@@ -1161,19 +1199,20 @@ export function createTown(canvas) {
       },
       extraHead: (head) => {
         const frame = mat(0x322c2a);
-        for (const x of [-0.1, 0.1]) {
-          const ring = mesh(new THREE.TorusGeometry(0.062, 0.009, 8, 16), frame, false);
-          ring.position.set(x, 0.02, 0.3);
+        for (const x of [-0.112, 0.112]) {
+          const ring = mesh(new THREE.TorusGeometry(0.088, 0.01, 8, 18), frame, false);
+          ring.position.set(x, -0.025, 0.325);
           head.add(ring);
         }
         const bridge = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.06, 6), frame, false);
         bridge.rotation.z = Math.PI / 2;
-        bridge.position.set(0, 0.02, 0.305);
+        bridge.scale.y = 0.85;
+        bridge.position.set(0, -0.01, 0.335);
         head.add(bridge);
         for (const x of [-1, 1]) {
           const arm = mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.08, 6), frame, false);
           arm.rotation.y = x * 0.7;
-          arm.position.set(x * 0.155, 0.02, 0.24);
+          arm.position.set(x * 0.2, -0.02, 0.27);
           head.add(arm);
         }
       },
@@ -1206,131 +1245,319 @@ export function createTown(canvas) {
     }),
   };
 
+
+  // ---------- 夥伴的桌子、櫃子、人物 ----------
   const actors = {};
-  const routes = {
-    grok: [
-      [-4.3, 1.2],
-      [-1.6, 1.3],
-      [1.35, 1.22],
-      [1.28, 0.15],
-      [1.15, -1.05],
-      [1.05, -2.2],
-    ],
-    tingyu: [
-      [-2.7, 1.25],
-      [0.2, 1.32],
-      [1.35, 1.22],
-      [1.28, 0.15],
-      [1.15, -1.05],
-      [1.05, -2.2],
-    ],
-    fabao: [
-      [1.2, -0.35],
-      [1.2, -1.15],
-      [1.05, -2.2],
-    ],
-    douhua: [
-      [3.0, 1.18],
-      [1.35, 1.22],
-      [1.28, 0.15],
-      [1.15, -1.05],
-      [1.05, -2.2],
-    ],
-    tiesuan: [
-      [4.2, 1.15],
-      [1.4, 1.2],
-      [1.28, 0.15],
-      [1.15, -1.05],
-      [1.05, -2.2],
-    ],
+  const DESK_H = 0.7;
+  // ---------- 2D 角色立牌 ----------
+  // 從座位走到總裁桌前的路線（世界座標 x, z；第一點是座位）
+  const WALK = {
+    tingyu: [[-4.8, -3.72], [-3.4, -3.9], [-2.2, -4.7], [-1.55, -4.95]],
+    fabao: [[4.8, -3.72], [3.4, -3.9], [2.3, -4.7], [1.6, -4.95]],
+    douhua: [[-5.0, 1.98], [-3.6, 1.5], [-2.7, -0.2], [-2.1, -3.9], [-1.55, -4.95]],
+    tiesuan: [[0, 2.38], [0.5, 1.5], [1.6, -1.2], [1.75, -4.2], [1.6, -4.95]],
+    grok: [[3.5, -7.07], [2.15, -7.15], [2.15, -5.5], [1.6, -4.95]],
   };
+  // a＝原圖（只去背）、b＝只改嘴巴的那一張；說話時 a/b 交替。
+  // 聽語秘書、豆花的原圖本來就是張嘴笑，所以 b 是閉嘴版，平常顯示原圖。
+  const CHAR_ART = {
+    president: { w: 428, h: 613 },
+    grok: { file: "ceo", w: 567, h: 643, fh: 1052 },
+    tingyu: { w: 601, h: 647, fh: 1028 },
+    fabao: { w: 447, h: 600, fh: 1019 },
+    douhua: { w: 472, h: 601, fh: 1053 },
+    tiesuan: { w: 477, h: 585, fh: 1024 },
+  };
+  const PX = 0.002; // 每個像素在場景裡的大小（六個人同一比例）
+  const texLoader = new THREE.TextureLoader();
+  const standees = [];
+  function charTex(name) {
+    const tex = texLoader.load(new URL(`../assets/chars/${name}.png`, import.meta.url).href);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }
+  // 地上的柔和影子（走路／站著時才出現）
+  const shadowTex = (() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const x = c.getContext("2d");
+    const gr = x.createRadialGradient(32, 32, 2, 32, 32, 31);
+    gr.addColorStop(0, "rgba(120,80,90,0.42)");
+    gr.addColorStop(1, "rgba(120,80,90,0)");
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  function standee(id, x, z, bottomY, bubbleSide) {
+    const art = CHAR_ART[id];
+    const file = art.file || id;
+    const texA = charTex(`${file}_a`);
+    const texB = charTex(`${file}_b`);
+    const w = art.w * PX;
+    const h = art.h * PX;
+    const geo = new THREE.PlaneGeometry(w, h);
+    geo.translate(0, h / 2, 0);
+    const material = new THREE.MeshBasicMaterial({ map: texA, transparent: true, alphaTest: 0.08, toneMapped: false, fog: false, side: THREE.DoubleSide });
+    const plane = new THREE.Mesh(geo, material);
+    plane.renderOrder = 2;
+    const group = new THREE.Group();
+    group.position.set(x, bottomY, z);
+    // tilt：走路時左右輕晃（整張圖一起晃，不變形）
+    const tilt = new THREE.Group();
+    tilt.add(plane);
+    group.add(tilt);
+    const s = { id, group, tilt, plane, material, texA, texB, baseY: bottomY, height: h, talkUntil: 0, listening: false, phase: Math.random() * Math.PI * 2, talking: false, standing: false, rise: 0, walking: false, stepT: 0 };
+    if (art.fh) {
+      // 走出座位用的全身圖（同一張原圖，不裁腰）
+      s.fullH = art.fh * PX;
+      s.texFA = charTex(`${file}_full_a`);
+      s.texFB = charTex(`${file}_full_b`);
+      const fgeo = new THREE.PlaneGeometry(w, s.fullH);
+      fgeo.translate(0, s.fullH / 2, 0);
+      s.fullMaterial = new THREE.MeshBasicMaterial({ map: s.texFA, transparent: true, alphaTest: 0.08, toneMapped: false, fog: false, side: THREE.DoubleSide });
+      s.fullPlane = new THREE.Mesh(fgeo, s.fullMaterial);
+      s.fullPlane.renderOrder = 2;
+      s.fullPlane.visible = false;
+      tilt.add(s.fullPlane);
+      s.shadow = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.9, w * 0.45), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 }));
+      s.shadow.rotation.x = -Math.PI / 2;
+      s.shadow.visible = false;
+      scene.add(s.shadow);
+    }
+    const bubbleEl = document.createElement("div");
+    bubbleEl.className = "bubble standee-bubble";
+    const bubble = new CSS2DObject(bubbleEl);
+    s.bubbleX = bubbleSide * (w * 0.5 + 0.35);
+    bubble.position.set(s.bubbleX, h * 0.78, 0);
+    bubble.visible = false;
+    group.add(bubble);
+    s.bubble = bubble;
+    s.bubbleEl = bubbleEl;
+    scene.add(group);
+    standees.push(s);
+    return s;
+  }
+  // 每一幀：永遠面向鏡頭（只轉 y 軸）、輕輕上下浮動、說話時換嘴巴圖。
+  // 站起來走路時換成全身圖（原圖不裁），走路＝小跳步＋左右輕晃＋地上影子。
+  function updateStandees(t) {
+    const c = camera.position;
+    for (const s of standees) {
+      const g = s.group;
+      g.rotation.y = Math.atan2(c.x - g.position.x, c.z - g.position.z);
+      const talking = s.listening || t < s.talkUntil;
+      s.talking = talking;
+      const open = s.force ? s.force === "b" : talking && Math.floor(t * 7 + s.phase) % 2 === 0;
+      const full = !!(s.standing && s.fullPlane);
+      s.plane.visible = !full;
+      if (s.fullPlane) s.fullPlane.visible = full;
+      if (full) {
+        // 起身：頭的位置先跟坐著時一樣，再慢慢升到地板上
+        const seatAlign = s.baseY + s.height - s.fullH;
+        const r = s.rise * s.rise * (3 - 2 * s.rise);
+        const hop = s.walking ? Math.abs(Math.sin(s.stepT * Math.PI)) * 0.07 : Math.sin(t * 1.6 + s.phase) * 0.01;
+        g.position.y = seatAlign + (0 - seatAlign) * r + hop * r;
+        s.tilt.rotation.z = s.walking ? Math.sin(s.stepT * Math.PI) * 0.055 : s.tilt.rotation.z * 0.85;
+        s.shadow.visible = r > 0.05;
+        s.shadow.position.set(g.position.x, 0.012, g.position.z + 0.02);
+        s.shadow.material.opacity = r * (s.walking ? 0.85 - Math.abs(Math.sin(s.stepT * Math.PI)) * 0.25 : 1);
+        const tex = open ? s.texFB : s.texFA;
+        if (s.fullMaterial.map !== tex) {
+          s.fullMaterial.map = tex;
+          s.fullMaterial.needsUpdate = true;
+        }
+        s.bubble.position.set(s.bubbleX, s.fullH * 0.9, 0);
+      } else {
+        g.position.y = s.baseY + Math.sin(t * 1.6 + s.phase) * 0.012;
+        s.tilt.rotation.z = 0;
+        if (s.shadow) s.shadow.visible = false;
+        s.bubble.position.set(s.bubbleX, s.height * 0.78, 0);
+        const tex = open ? s.texB : s.texA;
+        if (s.material.map !== tex) {
+          s.material.map = tex;
+          s.material.needsUpdate = true;
+        }
+      }
+    }
+  }
 
   for (const meta of CHARACTERS) {
-    const spot = LAYOUT[meta.id];
-    const front = 1.12;
-    const hx = spot.x + Math.sin(spot.rot) * front;
-    const hz = spot.z + Math.cos(spot.rot) * front;
-    const actor = built[meta.id];
+    const L = LAYOUT[meta.id];
+    const g = new THREE.Group();
+    g.add(desk(1.9, 0.86, DESK_H, L.color, L.trim));
+    deskItems[meta.id](g, DESK_H);
+    g.position.set(L.x, 0, L.z);
+    g.userData.pick = meta.id;
+    scene.add(g);
+    pickables.push(g);
+    houses[meta.id] = g;
+
+    const ch = chair(L.color);
+    ch.position.set(L.x, 0, L.z - 0.78);
+    scene.add(ch);
+
+    const sh = shelf(L.color, 0xfff4e8, meta.id === "douhua" || meta.id === "tiesuan" ? "drawers" : "books");
+    const shX = L.x + L.side * 1.65;
+    const shZ = L.z - 0.95;
+    sh.position.set(shX, 0, shZ);
+    scene.add(sh);
+    const shelfPlant = plant(0, 0, 0.55, L.color);
+    scene.remove(shelfPlant);
+    shelfPlant.position.set(0.25, 1.55, 0);
+    sh.add(shelfPlant);
+
+    // 看板：名字＋職稱＋完整任務（app.js 會填入）
+    const tb = taskboard(hex(L.trim));
+    const head = document.createElement("div");
+    head.className = "board-head";
+    const nm = document.createElement("strong");
+    nm.textContent = meta.name;
+    const sg = document.createElement("span");
+    sg.className = "board-sign";
+    sg.style.setProperty("--accent", hex(L.color));
+    sg.textContent = meta.sign;
+    head.append(nm, sg);
+    const list = document.createElement("div");
+    list.className = "board-list";
+    tb.el.replaceChildren(head, list);
+    const bo = L.board || [0, 2.15];
+    tb.obj.position.set(L.x + bo[0], bo[1], L.z - 0.7);
+    scene.add(tb.obj);
+    g.userData.taskbar = list;
+    g.userData.board = tb.el;
+
+    // 2D 立牌（總裁核准的 new6 角色圖，1:1 原圖，只去背、腰部以下被桌子擋住）
+    const actor = standee(meta.id, L.x, L.z - 0.62, DESK_H - 0.2, L.x < 0 || meta.id === "grok" ? 1 : -1);
     actor.id = meta.id;
     actor.name = meta.name;
     actor.sign = meta.sign;
-    actor.home = new THREE.Vector3(hx, 0, hz);
-    actor.waypoints = routes[meta.id].map(([x, z]) => new THREE.Vector3(x, 0, z));
-    actor.waypoints[actor.waypoints.length - 1].copy(VISIT);
-    actor.group.position.set(hx, 0.02, hz);
-    actor.group.userData.pick = meta.id;
+    actor.home = new THREE.Vector3(L.x, 0, L.z - 0.62);
     actor.mode = "idle";
-    actor.route = null;
-    actor.routeIndex = 0;
-    actor.routeAlong = 0;
     actor.visitLeft = 0;
-    actor.wanderLeft = 1 + Math.random();
-    actor.wanderTarget = new THREE.Vector3(hx, 0, hz);
-    actor.phase = Math.random() * Math.PI * 2;
-    actor.moving = false;
-    scene.add(actor.group);
+    // 被總裁叫過去時走的路（繞開桌子），最後站在總裁桌前的左前方或右前方（不會擋到總裁）
+    actor.walkPath = (WALK[meta.id] || []).map(([x, z]) => new THREE.Vector3(x, 0, z));
+    actor.group.userData.pick = meta.id;
     pickables.push(actor.group);
-
-    const plate = namePlate(meta.name);
-    plate.position.set(hx, 0.22, hz + 0.48);
-    scene.add(plate);
-
-    const connector = ribbon(
-      [
-        [hx, hz - 0.15],
-        [hx, Math.min(hz + 0.7, 1.2)],
-      ],
-      0.42,
-      0.042,
-      pathMat
-    );
-    scene.add(connector);
     actors[meta.id] = actor;
   }
 
-  // Short trails from the side cottages onto the front path.
-  scene.add(
-    ribbon(
-      [
-        [-5.3, 0.55],
-        [-5.2, 1.18],
-      ],
-      0.42,
-      0.042,
-      pathMat
-    )
-  );
-  scene.add(
-    ribbon(
-      [
-        [5.45, 0.65],
-        [5.3, 1.12],
-      ],
-      0.42,
-      0.042,
-      pathMat
-    )
-  );
+  // ---------- 總裁本人（2026-11-27 核准概念圖：金色長捲髮、薰衣草紫洋裝、珍珠項鍊、拿筆簽文件） ----------
+  const president = (() => {
+    const p = standee("president", PRESIDENT.x, PRESIDENT.z - 0.92, 0.86 - 0.24, 1);
+    p.group.userData.pick = "president";
+    pickables.push(p.group);
+    // 桌上的文件、筆筒、小蛋糕（放在總裁手邊）
+    const h = 0.86;
+    const desk = houses.president;
+    [[-0.5, -0.35, 0.12], [0.02, -0.4, 0], [0.55, -0.35, -0.1]].forEach(([x, z, r]) => {
+      const sheet = mesh(rbox(0.34, 0.012, 0.44, 0.005), mat(0xfffaf3), false);
+      sheet.position.set(x, h + 0.008, z);
+      sheet.rotation.y = r;
+      desk.add(sheet);
+      for (let i = 0; i < 4; i++) {
+        const line = mesh(rbox(0.22, 0.003, 0.012, 0.002), mat(0xc9bcd0), false);
+        line.position.set(x, h + 0.016, z - 0.13 + i * 0.07);
+        line.rotation.y = r;
+        desk.add(line);
+      }
+    });
+    const cup = mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.2, 14), mat(0xf6a9bd));
+    cup.position.set(-1.35, h + 0.1, -0.35);
+    desk.add(cup);
+    [0xc9b3ec, 0xf2cf86, 0xa9cdf0].forEach((c, i) => {
+      const pc = mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.26, 6), mat(c), false);
+      pc.position.set(-1.38 + i * 0.03, h + 0.24, -0.35 + (i - 1) * 0.02);
+      pc.rotation.z = (i - 1) * 0.15;
+      desk.add(pc);
+    });
+    const cake = new THREE.Group();
+    const cp = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.03, 16), mat(0xf2cf86));
+    const c1 = mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 16), mat(0xc9b3ec));
+    c1.position.y = 0.055;
+    const c2 = mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 16), mat(0xfff8f0));
+    c2.position.y = 0.125;
+    const hrt = mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0xf0606e), false);
+    hrt.position.y = 0.18;
+    cake.add(cp, c1, c2, hrt);
+    cake.position.set(1.3, h, -0.3);
+    desk.add(cake);
+    return p;
+  })();
+
+  // ---------- 訪客小人（顏色由 tasks.json 決定） ----------
+  function makeGuest(colorStr) {
+    const c = new THREE.Color(colorStr || "#9fc8f0");
+    const light = c.clone().lerp(new THREE.Color(0xffffff), 0.45);
+    const dark = c.clone().lerp(new THREE.Color(0x4a3a40), 0.35);
+    const hair = c.clone().lerp(new THREE.Color(0x5a4048), 0.25);
+    const actor = chibi({
+      dress: c.getHex(),
+      shirt: c.getHex(),
+      skirt: true,
+      puffSleeves: light.getHex(),
+      shoes: dark.getHex(),
+      hair: (head) => {
+        hairVolume(head, hair.getHex(), { sy: 1.05, cy: 0.07 });
+        scallopBangs(head, hair.getHex(), { y: 0.15, z: 0.24, spread: 0.2, r: 0.078 });
+        const clip = flowerClip(0xfff8f0, light.getHex());
+        clip.position.set(-0.21, 0.17, 0.2);
+        head.add(clip);
+      },
+    });
+    actor.group.userData.pick = "sofa";
+    actor.phase = Math.random() * Math.PI * 2;
+    actor.moving = false;
+    actor.sit = 0;
+    actor.seatY = 0.17;
+    scene.add(actor.group);
+    pickables.push(actor.group);
+    return actor;
+  }
+  function removeGuest(actor) {
+    scene.remove(actor.group);
+    const i = pickables.indexOf(actor.group);
+    if (i >= 0) pickables.splice(i, 1);
+    actor.group.traverse((o) => {
+      if (o.isCSS2DObject && o.element?.parentNode) o.element.parentNode.removeChild(o.element);
+    });
+  }
 
   let userMoved = false;
   controls.addEventListener("start", () => {
     userMoved = true;
   });
+  // 點兩下回到原本的角度
+  function resetView() {
+    userMoved = false;
+    controls.minDistance = 9;
+    controls.maxPolarAngle = 1.12;
+    // 先把拖曳剩下的慣性吃掉，再擺回原位
+    controls.enableDamping = false;
+    controls.update();
+    frameCamera();
+    controls.update();
+    controls.enableDamping = true;
+  }
 
   function frameCamera() {
-    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-    const portrait = aspect < 0.92;
-    // Narrow phones need a wider view so all five cottages stay on screen.
-    const hFovDeg = portrait ? 58 : 40;
-    const vFov = (2 * Math.atan(Math.tan((hFovDeg * Math.PI) / 360) / aspect) * 180) / Math.PI;
-    camera.fov = Math.max(32, Math.min(vFov, 92));
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const aspect = w / Math.max(1, h);
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
-    controls.maxDistance = portrait ? 28 : 18;
-    controls.minDistance = portrait ? 10 : 8.5;
+    const portrait = aspect < 0.9;
+    controls.maxDistance = portrait ? 46 : 30;
     if (!userMoved) {
-      camera.position.set(0.05, portrait ? 9.5 : 8.2, portrait ? 13.0 : 11.6);
-      controls.target.set(0, portrait ? 0.55 : 0.7, portrait ? -0.5 : -0.7);
+      camera.fov = portrait ? 58 : 36;
+      camera.updateProjectionMatrix();
+      if (portrait) {
+        camera.position.set(0, 30, 27);
+        controls.target.set(0, 0.2, -2.0);
+      } else {
+        const far = aspect < 1.4 ? 1.18 : 1;
+        camera.position.set(0, 15.0 * far, 14.6 * far);
+        controls.target.set(0, 0.3, -3.0);
+      }
     }
     controls.update();
   }
@@ -1345,11 +1572,11 @@ export function createTown(canvas) {
   }
 
   function project(id) {
-    const obj = houses[id] || actors[id]?.group;
+    const obj = actors[id]?.group || houses[id];
     if (!obj) return null;
     const v = new THREE.Vector3();
     obj.getWorldPosition(v);
-    v.y += id === "president" ? 0.7 : 0.65;
+    v.y += 0.9;
     v.project(camera);
     const rect = canvas.getBoundingClientRect();
     return {
@@ -1358,14 +1585,28 @@ export function createTown(canvas) {
     };
   }
 
+  let lastT = 0;
+  // 總裁本人說話：sec 秒（打字送出用）；listening＝麥克風錄音中一直動
+  function presidentTalk(sec) {
+    president.talkUntil = Math.max(president.talkUntil, lastT + sec);
+  }
+  function setPresidentListening(on) {
+    president.listening = !!on;
+  }
+
+  function updateWalls() {
+    const c = camera.position;
+    walls.back.visible = c.z > ROOM.z0 - 0.5;
+    walls.left.visible = c.x > ROOM.x0 - 0.5;
+    walls.right.visible = c.x < ROOM.x1 + 0.5;
+  }
+
   function updateDecor(t) {
-    clouds.forEach((c, i) => {
-      c.position.x = c.userData.baseX + Math.sin(t * 0.15 + i) * 0.35;
-    });
-    const tingyu = houses.tingyu;
-    if (tingyu?.userData.dish) tingyu.userData.dish.rotation.y = Math.sin(t * 0.4) * 0.4;
+    updateWalls();
     const fabao = houses.fabao;
     if (fabao?.userData.scales) fabao.userData.scales.rotation.z = Math.sin(t * 0.8) * 0.08;
+    lastT = t;
+    updateStandees(t);
   }
 
   resize();
@@ -1383,5 +1624,15 @@ export function createTown(canvas) {
     project,
     updateDecor,
     frameCamera,
+    resetView,
+    sofaBoard,
+    guestSeats,
+    doorIn,
+    guestPath,
+    makeGuest,
+    removeGuest,
+    president,
+    presidentTalk,
+    setPresidentListening,
   };
 }
