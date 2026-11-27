@@ -1,0 +1,18 @@
+{
+  "tasks": [
+    { "character": "grok", "text": "小鎮上線：等總裁建好 GitHub 倉庫", "progress": 80, "status": "stuck" },
+    { "character": "grok", "text": "X 專案帳號：等總裁點頭開始註冊", "progress": 10, "status": "stuck" },
+    { "character": "tingyu", "text": "平日早上 9 點晨間雷達", "progress": 100, "status": "ok" },
+    { "character": "tingyu", "text": "週會前先寫好雷達表", "progress": 50, "status": "ok" },
+    { "character": "fabao", "text": "整理債權憑證執行流程", "progress": 50, "status": "ok" },
+    { "character": "fabao", "text": "法院來文拍照後歸檔、有駁回立刻通知", "progress": 100, "status": "ok" },
+    { "character": "douhua", "text": "LINE 官方帳號和蝦皮上架", "progress": 20, "status": "stuck" },
+    { "character": "douhua", "text": "好賣+ 12 月活動準備", "progress": 50, "status": "ok" },
+    { "character": "tiesuan", "text": "等總裁設定：停損停利 A 或 B", "progress": 0, "status": "stuck" },
+    { "character": "tiesuan", "text": "等總裁設定：風險上限、camia2 是否 TONSHOP88", "progress": 0, "status": "stuck" }
+  ],
+  "notifications": [
+    { "character": "tiesuan", "text": "鐵算盤還有 3 項設定等總裁決定：停損停利 A 或 B、每筆風險上限、camia2 是不是 TONSHOP88 帳戶。不急，想好再跟 COO 說。" },
+    { "character": "grok", "text": "小鎮上線只差一步：總裁在 GitHub 建好 camia3dtown.github.io 倉庫後，COO 就能幫忙放上網。" }
+  ]
+}

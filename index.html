@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#d5eefb" />
+  <title>CAMIA'朵 AI 團隊小鎮</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23f7c1d2'/%3E%3Ccircle cx='32' cy='28' r='10' fill='%23fff6ea'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/town.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="viewport">
+    <canvas id="scene" aria-label="CAMIA'朵 AI 團隊小鎮立體場景"></canvas>
+  </div>
+
+  <header id="hud" class="hud" hidden>
+    <h1>CAMIA'朵 AI 團隊小鎮</h1>
+    <div class="tools">
+      <button id="demo-notify" type="button" class="chip">模擬新訊息</button>
+      <button id="bell" type="button" class="icon-btn" aria-label="訊息">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a5 5 0 0 0-5 5v2.2c0 .7-.3 1.4-.8 1.9L5 13.6V15h14v-1.4l-1.2-1.5a2.7 2.7 0 0 1-.8-1.9V8a5 5 0 0 0-5-5zm0 18a2.4 2.4 0 0 0 2.3-1.7h-4.6A2.4 2.4 0 0 0 12 21z"/></svg>
+        <span id="badge" class="badge" hidden>0</span>
+      </button>
+      <button id="settings-btn" type="button" class="icon-btn" aria-label="設定">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5A3.5 3.5 0 1 0 12 15.5 3.5 3.5 0 0 0 12 8.5zm8.2 3.1-1.7-.3a6.7 6.7 0 0 0-.5-1.3l1-1.4-1.6-1.6-1.4 1a6.7 6.7 0 0 0-1.3-.5l-.3-1.7h-2.2l-.3 1.7a6.7 6.7 0 0 0-1.3.5l-1.4-1-1.6 1.6 1 1.4c-.2.4-.4.8-.5 1.3l-1.7.3v2.2l1.7.3c.1.5.3.9.5 1.3l-1 1.4 1.6 1.6 1.4-1c.4.2.8.4 1.3.5l.3 1.7h2.2l.3-1.7c.5-.1.9-.3 1.3-.5l1.4 1 1.6-1.6-1-1.4c.2-.4.4-.8.5-1.3l1.7-.3z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section id="notify-panel" class="panel" hidden>
+    <div class="panel-head">
+      <h2>新訊息</h2>
+      <button id="notify-clear" type="button" class="text-btn">清除</button>
+    </div>
+    <ul id="notify-list"></ul>
+  </section>
+
+  <section id="settings" class="panel settings" hidden>
+    <h2>設定</h2>
+    <button id="mute-toggle" type="button" class="toggle" aria-pressed="false">聲音：開</button>
+    <button id="grok-loud" type="button" class="toggle" aria-pressed="false">Grok Bot 音效：一般</button>
+  </section>
+
+  <section id="card" class="card" hidden>
+    <button id="card-close" type="button" class="text-btn close" aria-label="關閉">關閉</button>
+    <p id="card-role" class="role"></p>
+    <h2 id="card-title"></h2>
+    <div id="card-list"></div>
+  </section>
+
+  <div id="dock" class="dock" hidden>
+    <p id="heard" class="heard"></p>
+    <p id="speech-note" class="speech-note" hidden></p>
+    <form id="say-form" hidden>
+      <input id="say-text" type="text" enterkeyhint="send" maxlength="80" placeholder="例如：豆花過來一下" aria-label="想說的話" />
+      <button type="submit">送出</button>
+    </form>
+    <div class="mic-row">
+      <button id="use-text" type="button" class="chip" hidden>改用文字</button>
+      <button id="mic" type="button" class="mic" aria-pressed="false" aria-label="語音輸入">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zm-7 9a1 1 0 0 0 2 0 5 5 0 0 0 10 0 1 1 0 0 0 2 0 7 7 0 0 1-6 6.9V21h3a1 1 0 0 0 0-2H8a1 1 0 0 0 0 2h3v-2.1A7 7 0 0 1 5 12z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <div id="start-overlay">
+    <div class="start-card">
+      <p class="eyebrow">軟軟的馬卡龍小鎮</p>
+      <h2>CAMIA'朵 AI 團隊小鎮</h2>
+      <p>點一下才能在 iPhone 上播放聲音。之後可以點小屋、跟夥伴說話。</p>
+      <button id="start-btn" type="button" disabled>小鎮準備中…</button>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
