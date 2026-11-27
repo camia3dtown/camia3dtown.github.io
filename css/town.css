@@ -628,3 +628,65 @@ html, body { background: #fbe3e8; }
 .desk-board.is-away {
   opacity: 0.15;
 }
+
+/* ---------- 可收合對話框（2026-11-28）：預設是小膠囊，點一下展開 ---------- */
+.cb-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  min-height: 32px;
+  border: 2px solid var(--accent, #f3d3c2);
+  border-radius: 999px;
+  background: rgba(255, 250, 245, 0.97);
+  color: var(--ink, #6b4636);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(231, 203, 184, 0.9);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.cb-pill:hover { background: #fff0f4; }
+.cb-pill:focus-visible { outline: 3px solid #f6a9bd; outline-offset: 2px; }
+.cb-icon { font-size: 13px; }
+.cb.is-collapsed > :not(.cb-pill) { display: none !important; }
+.cb:not(.is-collapsed) > .cb-pill { display: none; }
+/* 收起時，外框整個不見，只剩膠囊 */
+.cb.is-collapsed {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+.cb.is-collapsed::after { display: none !important; }
+/* 展開時才吃得到點擊（點一下收起），並蓋在其他膠囊上面 */
+.cb:not(.is-collapsed) { pointer-events: auto; cursor: pointer; }
+.cb-card:not(.is-collapsed) { cursor: default; }
+.cb-front { z-index: 100000 !important; }
+.desk-board.is-pending .cb-pill { border-color: #e7b84a; }
+.sofa-board .cb-pill { --accent: #f6b6c8; }
+.cb-speech.is-collapsed .cb-pill { --accent: #f3d7c4; }
+.board-anchor > .desk-board.is-collapsed { transform: translateX(-50%); }
+.board-anchor > .sofa-board.is-collapsed { transform: translateX(-50%); }
+.card.cb.is-collapsed { max-height: none; }
+@media (max-width: 720px) {
+  .cb-pill { font-size: 12px; padding: 5px 9px; min-height: 30px; }
+}
+/* 手機：膠囊和「總裁的辦公桌」牌子再小一點，免得蓋到總裁和執行長 */
+@media (max-width: 720px) {
+  .cb-pill { font-size: 10.5px; padding: 3px 7px; min-height: 26px; gap: 2px; border-width: 2px; }
+  .cb-icon { font-size: 10px; }
+  .role-sign.ceo-sign { font-size: 10px; padding: 2px 6px; border-width: 2px; box-shadow: 0 2px 0 #e7cbb8; }
+}
+@media (max-width: 720px) {
+  .role-sign.ceo-sign { position: relative; left: -16px; }
+}

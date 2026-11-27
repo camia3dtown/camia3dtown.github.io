@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { createTown, CHARACTERS } from "./world.js";
-import { createAudio } from "./audio.js";
+import { createTown, CHARACTERS } from "./world.js?v=20261128r";
+import { createAudio } from "./audio.js?v=20261128r";
 
 const STATUS_LABEL = { ok: "順利", stuck: "卡住", overdue: "逾期" };
 const NAME_RULES = [
@@ -275,6 +275,8 @@ function openCard(id) {
   openId = id;
   fillCard(id);
   ui.card.hidden = false;
+  cardCb.setName(ui.cardTitle.textContent);
+  cardCb.set(true);
   if (byId[id]) audio.playCharacter(id);
 }
 
@@ -483,7 +485,8 @@ function hideBubble(actor) {
 
 function showBubble(actor, text) {
   const clean = String(text || "").replace(/\s+/g, " ").trim();
-  actor.bubbleEl.textContent = clean || "……";
+  const target = actor.bubbleEl.querySelector(".cb-body") || actor.bubbleEl;
+  target.textContent = clean || "……";
   actor.bubble.visible = true;
 }
 
@@ -1288,6 +1291,105 @@ window.CAMIA = {
     }
     return { ndc: { x: pointer.x, y: pointer.y }, hits: hits.length, id };
   },
+};
+
+// ---------- 可收合的對話框／看板（預設縮成小膠囊，點一下展開，再點一下或點別處收起） ----------
+function makeCollapsible(el, name, opts = {}) {
+  el.classList.add("cb", "is-collapsed");
+  if (opts.kind) el.classList.add("cb-" + opts.kind);
+  const pill = document.createElement("button");
+  pill.type = "button";
+  pill.className = "cb-pill";
+  pill.setAttribute("aria-expanded", "false");
+  const nm = document.createElement("span");
+  nm.className = "cb-name";
+  const ic = document.createElement("span");
+  ic.className = "cb-icon";
+  ic.setAttribute("aria-hidden", "true");
+  ic.textContent = "💬";
+  pill.append(nm, ic);
+  el.prepend(pill);
+  const front = el.parentElement && el.parentElement.classList.contains("board-anchor") ? el.parentElement : el;
+  const api = {
+    el,
+    setName(t) {
+      nm.textContent = t || "";
+      pill.setAttribute("aria-label", (t || "") + "：展開訊息");
+    },
+    set(open) {
+      el.classList.toggle("is-collapsed", !open);
+      pill.setAttribute("aria-expanded", open ? "true" : "false");
+      front.classList.toggle("cb-front", !!open);
+    },
+    isOpen: () => !el.classList.contains("is-collapsed"),
+  };
+  api.setName(name);
+  pill.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    for (const c of collapsibles) if (c !== api && !c.keepOthers) c.set(false);
+    api.set(true);
+  });
+  // 展開時再點一下（不是點按鈕）就收起
+  el.addEventListener("click", (ev) => {
+    if (!api.isOpen() || ev.target.closest(".cb-pill")) return;
+    if (ev.target.closest("button, a, input, select, textarea, [role=button]")) return;
+    api.set(false);
+  });
+  collapsibles.push(api);
+  return api;
+}
+const collapsibles = [];
+// 文字放到 .cb-body 裡，膠囊才不會被 textContent 洗掉
+function wrapBody(el) {
+  const body = document.createElement("div");
+  body.className = "cb-body";
+  while (el.firstChild) body.appendChild(el.firstChild);
+  el.appendChild(body);
+}
+for (const meta of CHARACTERS) {
+  const board = town.houses[meta.id]?.userData.board;
+  if (board) makeCollapsible(board, meta.name, { kind: "board" });
+  const a = actors[meta.id];
+  if (a?.bubbleEl) {
+    wrapBody(a.bubbleEl);
+    makeCollapsible(a.bubbleEl, meta.name, { kind: "speech" });
+  }
+}
+if (town.president?.bubbleEl) {
+  wrapBody(town.president.bubbleEl);
+  makeCollapsible(town.president.bubbleEl, "總裁", { kind: "speech" });
+}
+if (town.sofaBoard) makeCollapsible(town.sofaBoard, "訪客沙發", { kind: "board" });
+const cardCb = makeCollapsible(ui.card, "", { kind: "card" });
+// 點畫面其他地方（輕點，不是拖曳）就把展開的都收起來
+let cbPress = null;
+document.addEventListener("pointerdown", (ev) => (cbPress = { x: ev.clientX, y: ev.clientY }), true);
+document.addEventListener(
+  "pointerup",
+  (ev) => {
+    const p = cbPress;
+    cbPress = null;
+    if (!p) return;
+    const dx = ev.clientX - p.x;
+    const dy = ev.clientY - p.y;
+    if (dx * dx + dy * dy > 100) return;
+    const inside = ev.target.closest && ev.target.closest(".cb");
+    for (const c of collapsibles) if (c.isOpen() && c.el !== inside) c.set(false);
+  },
+  true
+);
+window.CAMIA.bubbles = {
+  expand(i) {
+    const c = typeof i === "number" ? collapsibles[i] : collapsibles.find((x) => x.el === i);
+    if (c) c.set(true);
+  },
+  expandBoards() {
+    for (const c of collapsibles) if (c.el.classList.contains("cb-board")) c.set(true);
+  },
+  collapseAll() {
+    for (const c of collapsibles) c.set(false);
+  },
+  state: () => collapsibles.map((c) => ({ kind: [...c.el.classList].find((k) => k.startsWith("cb-")), name: c.el.querySelector(".cb-name")?.textContent, open: c.isOpen() })),
 };
 
 let ready = false;

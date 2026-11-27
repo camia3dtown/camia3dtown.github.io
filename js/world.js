@@ -759,6 +759,70 @@ export function createTown(canvas) {
     crown.add(band);
     crown.position.set(0.95, h + 0.18, 0.4);
     g.add(crown);
+    // 白色陶瓷甕形花瓶＋蜜桃色玫瑰（放在桌子右邊，跟左邊原本的粉色花瓶平衡；不擋總裁）
+    {
+      const roseVase = new THREE.Group();
+      const glaze = new THREE.MeshPhongMaterial({ color: 0xfffaf2, emissive: 0x1c1a16, shininess: 90, specular: 0x6a6660 });
+      const prof = [[0, 0], [0.055, 0], [0.058, 0.012], [0.04, 0.03], [0.05, 0.045], [0.085, 0.08], [0.1, 0.12], [0.095, 0.16], [0.07, 0.195], [0.04, 0.215], [0.034, 0.235], [0.045, 0.26], [0.05, 0.268]].map(([x, y]) => new THREE.Vector2(x, y));
+      const body = mesh(new THREE.LatheGeometry(prof, 28), glaze);
+      roseVase.add(body);
+      // 淺浮雕葉子（花瓶身上）
+      const relief = new THREE.MeshPhongMaterial({ color: 0xf5ecdc, shininess: 70, specular: 0x5a5650 });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const piv = new THREE.Group();
+        piv.rotation.y = a;
+        const lf = mesh(new THREE.SphereGeometry(0.03, 10, 8), relief, false);
+        lf.scale.set(0.42, 1, 0.16);
+        lf.position.set(0, 0.125, 0.097);
+        lf.rotation.z = i % 2 ? 0.45 : -0.45;
+        piv.add(lf);
+        roseVase.add(piv);
+      }
+      const PEACH = 0xf7ad7e, APRI = 0xfbc9a0, CREAMP = 0xfff0de;
+      // 半開玫瑰：杯狀花瓣往上包（中心杏桃色、外圈奶油色）
+      const halfRose = (r) => {
+        const f = new THREE.Group();
+        const bud = mesh(new THREE.SphereGeometry(r * 0.38, 10, 8), mat(PEACH), false);
+        bud.scale.set(1, 1.25, 1);
+        bud.position.y = r * 0.55;
+        f.add(bud);
+        [[4, 0.3, 0.6, 0.12, PEACH], [5, 0.55, 0.45, 0.32, APRI], [7, 0.8, 0.28, 0.6, CREAMP]].forEach(([n, rad, y, tilt, col], ri) => {
+          for (let i = 0; i < n; i++) {
+            const piv = new THREE.Group();
+            piv.rotation.y = (i / n) * Math.PI * 2 + ri * 0.5;
+            const pt = mesh(new THREE.SphereGeometry(r * 0.55, 10, 8), mat(col), false);
+            pt.scale.set(1.0, 1.05, 0.32);
+            pt.position.set(0, r * y, r * rad);
+            pt.rotation.x = -tilt;
+            piv.add(pt);
+            f.add(piv);
+          }
+        });
+        return f;
+      };
+      const roses = [[0, 0.39, 0, 0.07], [0.085, 0.355, 0.04, 0.064], [-0.085, 0.35, 0.03, 0.066], [0.025, 0.345, -0.085, 0.062], [-0.06, 0.33, -0.065, 0.058], [0.09, 0.325, -0.05, 0.056]];
+      roses.forEach(([x, y, z, r], i) => {
+        const stem = mesh(new THREE.CylinderGeometry(0.006, 0.006, y - 0.22, 6), mat(0x8fc58a), false);
+        stem.position.set(x * 0.4, 0.22 + (y - 0.22) / 2, z * 0.4);
+        stem.rotation.set(z * 2, 0, -x * 2);
+        roseVase.add(stem);
+        const fl = halfRose(r);
+        fl.position.set(x, y - r * 0.4, z);
+        fl.rotation.set(z * 3.2 + (i % 2 ? 0.12 : -0.08), i * 0.9, -x * 3.2);
+        roseVase.add(fl);
+      });
+      [[0.11, 0.29, 0.06, 0.6], [-0.115, 0.285, -0.01, -0.7], [0.04, 0.275, 0.11, 0.2], [-0.03, 0.295, -0.115, 2.8], [0.115, 0.3, -0.08, 1.9], [-0.08, 0.28, 0.09, -0.3]].forEach(([x, y, z, ry]) => {
+        const lf = leaf(0.1);
+        lf.position.set(x, y, z);
+        lf.rotation.set(0.35, ry, 0.25);
+        roseVase.add(lf);
+      });
+      roseVase.scale.setScalar(1.25);
+      roseVase.position.set(1.52, h, 0.08);
+      g.add(roseVase);
+      g.userData.roseVase = roseVase;
+    }
     g.position.set(PRESIDENT.x, 0, PRESIDENT.z);
     g.userData.pick = "president";
     scene.add(g);
@@ -1376,7 +1440,7 @@ export function createTown(canvas) {
   const texLoader = new THREE.TextureLoader();
   const standees = [];
   function charTex(name) {
-    const tex = texLoader.load(new URL(`../assets/chars/${name}.png`, import.meta.url).href);
+    const tex = texLoader.load(new URL(`../assets/chars/${name}.png?v=20261128r`, import.meta.url).href);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     return tex;

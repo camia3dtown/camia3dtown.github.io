@@ -43,7 +43,7 @@ export function createAudio() {
     await Promise.all(
       Object.entries(FILES).map(async ([key, file]) => {
         if (state.buffers[key]) return;
-        const res = await fetch(new URL("assets/sounds/" + file, root));
+        const res = await fetch(new URL("assets/sounds/" + file + "?v=20261128r", root));
         if (!res.ok) throw new Error("無法讀取音效 " + file);
         const arr = await res.arrayBuffer();
         state.buffers[key] = await state.ctx.decodeAudioData(arr.slice(0));
