@@ -390,6 +390,35 @@ export function createTown(canvas) {
   }
 
   // ---------- 桌上小物 ----------
+  // ---------- 豆沙花（韓式豆沙裱花）小零件 ----------
+  const LEAF = 0x9fd39a;
+  function pipedFlower(color, inner, r = 0.045, kind = "rose") {
+    const f = new THREE.Group();
+    const bud = mesh(new THREE.SphereGeometry(r * 0.42, 10, 8), mat(inner), false);
+    bud.scale.set(1, kind === "rose" ? 1.15 : 0.8, 1);
+    bud.position.y = r * 0.55;
+    f.add(bud);
+    const rings = kind === "rose" ? [[5, 0.48, 0.55, 0.45], [7, 0.82, 0.32, 0.9]] : [[6, 0.45, 0.5, 0.7], [8, 0.8, 0.3, 1.15], [9, 1.05, 0.12, 1.35]];
+    rings.forEach(([n, rad, y, tilt], ri) => {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + ri * 0.4;
+        const petal = mesh(new THREE.SphereGeometry(r * 0.5, 10, 8), mat(ri === 0 ? inner : color), false);
+        petal.scale.set(1.05, 0.95, 0.38);
+        const piv = new THREE.Group();
+        piv.rotation.y = a;
+        petal.position.set(0, r * y, r * rad);
+        petal.rotation.x = -tilt;
+        piv.add(petal);
+        f.add(piv);
+      }
+    });
+    return f;
+  }
+  function leaf(len = 0.05) {
+    const l = mesh(new THREE.SphereGeometry(len * 0.5, 8, 6), mat(LEAF), false);
+    l.scale.set(0.45, 0.18, 1);
+    return l;
+  }
   const deskItems = {
     douhua(g, h) {
       const plate = mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.03, 18), mat(0xfff8f0));
@@ -402,6 +431,16 @@ export function createTown(canvas) {
       berry.scale.y = 1.2;
       berry.position.set(-0.72, h + 0.33, 0.2);
       g.add(plate, cake, cream, berry);
+      // 蛋糕上加三朵豆沙花
+      [[0.11, 0.06, 0xf6a9bd, 0xf08aa6, "rose"], [-0.11, 0.06, 0xd9c6f2, 0xbda6e8, "peony"], [0.0, -0.115, 0xfff1dc, 0xf6dcae, "rose"]].forEach(([dx, dz, c, ci, k]) => {
+        const fl = pipedFlower(c, ci, 0.058, k);
+        fl.position.set(-0.72 + dx, h + 0.275, 0.2 + dz);
+        g.add(fl);
+        const lf = leaf(0.05);
+        lf.position.set(-0.72 + dx * 1.5, h + 0.28, 0.2 + dz * 1.5);
+        lf.rotation.y = Math.atan2(dx, dz);
+        g.add(lf);
+      });
       const cup = (x, z, frost) => {
         const base = mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.1, 12), mat(0xfff0c4));
         base.position.set(x, h + 0.05, z);
@@ -593,11 +632,76 @@ export function createTown(canvas) {
       }
       const mouse = mesh(new THREE.SphereGeometry(0.05, 10, 8), mat(0xffffff));
       mouse.scale.set(0.8, 0.5, 1.1);
-      mouse.position.set(-0.5, h + 0.02, 0.0);
+      mouse.position.set(0.24, h + 0.02, 0.16);
       g.add(mouse);
       const mug = mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.12, 12), mat(0xfff4ea));
-      mug.position.set(-0.62, h + 0.06, 0.22);
+      mug.position.set(0.8, h + 0.06, 0.26);
       g.add(mug);
+      // 豆沙花工作台：淺粉工作墊、轉台上的小蛋糕＋擠好的花、擠花袋、花釘上的半朵玫瑰、小顏料罐
+      const st = new THREE.Group();
+      const matPad = mesh(rbox(0.52, 0.012, 0.46, 0.04), mat(0xfde3ea), false);
+      matPad.position.set(0, 0.006, 0);
+      st.add(matPad);
+      const tt = new THREE.Group();
+      const ttBase = mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.05, 16), mat(0xdfe3ec));
+      ttBase.position.y = 0.037;
+      const ttTop = mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.018, 20), mat(0xeef0f6));
+      ttTop.position.y = 0.071;
+      const cakeB = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.09, 18), mat(0xfff6ea));
+      cakeB.position.y = 0.125;
+      tt.add(ttBase, ttTop, cakeB);
+      const top = 0.17;
+      [[0, 0, 0xf6a9bd, 0xf08aa6, "peony", 0.062], [0.058, 0.045, 0xd9c6f2, 0xbda6e8, "rose", 0.05], [-0.06, 0.04, 0xfff1dc, 0xf6dcae, "rose", 0.048], [0.005, -0.065, 0xf9c4d2, 0xf2a0b8, "rose", 0.046]].forEach(([x, z, c, ci, k, r]) => {
+        const fl = pipedFlower(c, ci, r, k);
+        fl.position.set(x, top, z);
+        tt.add(fl);
+      });
+      [[0.085, -0.02, 0.6], [-0.08, -0.04, 2.6], [0.04, 0.08, -0.9], [-0.03, 0.085, -2.2]].forEach(([x, z, ry]) => {
+        const lf = leaf(0.055);
+        lf.position.set(x, top + 0.012, z);
+        lf.rotation.y = ry;
+        tt.add(lf);
+      });
+      tt.position.set(-0.08, 0, -0.06);
+      st.add(tt);
+      // 擠花袋（躺著）＋花嘴
+      const bag = new THREE.Group();
+      const cone = mesh(new THREE.ConeGeometry(0.045, 0.2, 14), mat(0xd9c6f2));
+      cone.rotation.z = Math.PI / 2;
+      const twist = mesh(new THREE.SphereGeometry(0.03, 10, 8), mat(0xc9b3ec), false);
+      twist.position.x = 0.11;
+      const tip = mesh(new THREE.ConeGeometry(0.018, 0.04, 10), mat(0xd8dce6), false);
+      tip.rotation.z = Math.PI / 2;
+      tip.position.x = -0.115;
+      bag.add(cone, twist, tip);
+      bag.position.set(0.14, 0.048, 0.15);
+      bag.rotation.y = -0.5;
+      st.add(bag);
+      // 花釘＋半朵玫瑰
+      const nail = new THREE.Group();
+      const stem = mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.11, 8), mat(0xd8dce6), false);
+      stem.position.y = 0.055;
+      const disk = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.008, 14), mat(0xe8ebf2), false);
+      disk.position.y = 0.112;
+      const half = pipedFlower(0xf6a9bd, 0xf08aa6, 0.04, "rose");
+      half.children.splice(2);
+      half.position.y = 0.116;
+      const nailFoot = mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.015, 12), mat(0xdfe3ec), false);
+      nailFoot.position.y = 0.0075;
+      nail.add(stem, disk, half, nailFoot);
+      nail.position.set(0.17, 0.012, -0.08);
+      st.add(nail);
+      // 小顏料罐
+      [[0xf6a9bd, -0.19], [0xd9c6f2, -0.11], [0xa8dcc6, -0.03]].forEach(([c, x]) => {
+        const jar = mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.04, 12), mat(0xfffaf3), false);
+        jar.position.set(x, 0.032, 0.18);
+        const lid = mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.012, 12), mat(c), false);
+        lid.position.set(x, 0.058, 0.18);
+        st.add(jar, lid);
+      });
+      st.position.set(-0.64, h, 0.1);
+      g.add(st);
+      g.userData.flowerStation = st;
     },
   };
 
