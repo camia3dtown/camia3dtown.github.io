@@ -17,10 +17,11 @@ export const CHARACTERS = [
 const LAYOUT = {
   tingyu: { x: -4.8, z: -3.1, side: -1, color: 0xa9cdf0, trim: 0xd9ebfa },
   fabao: { x: 4.8, z: -3.1, side: 1, color: 0xc9b3ec, trim: 0xe9dcfa, board: [0.85, 2.15] },
-  douhua: { x: -5.0, z: 2.6, side: -1, color: 0xf8dc8a, trim: 0xfff0c4 },
-  tiesuan: { x: 0, z: 3.0, side: 1, color: 0xa8dcc6, trim: 0xd8f2e6 },
-  // 執行長：2026-11-27 總裁要求搬到總裁大桌旁邊（後排、畫面右側），面向前方
-  grok: { x: 3.5, z: -6.45, side: 1, color: 0xf6b6cb, trim: 0xfde0ea, exit: [[2.15, -7.15], [2.15, -5.2]], visit: [0.75, -5.25], board: [-1.35, 1.55] },
+  // 2026-11-28：豆花、鐵算盤從邊邊往內收，左右對稱的前排
+  douhua: { x: -3.6, z: 1.4, side: -1, color: 0xf8dc8a, trim: 0xfff0c4 },
+  tiesuan: { x: 3.6, z: 1.4, side: 1, color: 0xa8dcc6, trim: 0xd8f2e6 },
+  // 執行長：2026-11-28 再搬到圓形地毯正中間（地毯中心 0, -0.2），面向前方
+  grok: { x: 0, z: -0.2, side: 1, color: 0xf6b6cb, trim: 0xfde0ea, board: [-0.55, 1.8], shelfDZ: 0 },
 };
 const PRESIDENT = { x: 0, z: -6.6 };
 // 總裁本人的立體人偶：2026-11-27 總裁要求先藏起來（等 2D 新設計核准），椅子保持空著。程式保留，改成 true 就會出現。
@@ -938,7 +939,7 @@ export function createTown(canvas) {
     plant(2.5, 4.3, 1.1);
     plant(ROOM.x1 - 0.6, 4.3, 1.0, 0xa9cdf0);
     // 執行長搬走後，右前方空出來放一組植物
-    plant(4.6, 2.4, 1.25, 0xf6b6c8);
+    plant(5.15, 2.75, 1.25, 0xf6b6c8); // 2026-11-28 鐵算盤桌往內收，植物往外挪一點
     plant(5.6, 3.1, 0.95, 0xc9b3ec);
   }
   function bow(color) {
@@ -1422,9 +1423,9 @@ export function createTown(canvas) {
   const WALK = {
     tingyu: [[-4.8, -3.72], [-3.4, -3.9], [-2.2, -4.7], [-1.55, -4.95]],
     fabao: [[4.8, -3.72], [3.4, -3.9], [2.3, -4.7], [1.6, -4.95]],
-    douhua: [[-5.0, 1.98], [-3.6, 1.5], [-2.7, -0.2], [-2.1, -3.9], [-1.55, -4.95]],
-    tiesuan: [[0, 2.38], [0.5, 1.5], [1.6, -1.2], [1.75, -4.2], [1.6, -4.95]],
-    grok: [[3.5, -7.07], [2.15, -7.15], [2.15, -5.5], [1.6, -4.95]],
+    douhua: [[-3.6, 0.78], [-2.6, 0.25], [-2.5, -2.4], [-2.4, -4.4], [-1.55, -4.95]],
+    tiesuan: [[3.6, 0.78], [2.8, 0.2], [2.8, -2.4], [2.9, -4.35], [2.3, -4.8], [1.6, -4.95]],
+    grok: [[0, -0.82], [-0.8, -1.25], [-1.05, -3.0], [-1.15, -5.0]], // 從地毯中間繞過椅子，走到總裁桌左前方，不擋右邊的玫瑰
   };
   // a＝原圖（只去背）、b＝只改嘴巴的那一張；說話時 a/b 交替。
   // 聽語秘書、豆花的原圖本來就是張嘴笑，所以 b 是閉嘴版，平常顯示原圖。
@@ -1440,7 +1441,7 @@ export function createTown(canvas) {
   const texLoader = new THREE.TextureLoader();
   const standees = [];
   function charTex(name) {
-    const tex = texLoader.load(new URL(`../assets/chars/${name}.png?v=20261128r`, import.meta.url).href);
+    const tex = texLoader.load(new URL(`../assets/chars/${name}.png?v=20261128t`, import.meta.url).href);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     return tex;
@@ -1566,7 +1567,7 @@ export function createTown(canvas) {
 
     const sh = shelf(L.color, 0xfff4e8, meta.id === "douhua" || meta.id === "tiesuan" ? "drawers" : "books");
     const shX = L.x + L.side * 1.65;
-    const shZ = L.z - 0.95;
+    const shZ = L.z + (L.shelfDZ ?? -0.95); // 執行長的櫃子跟桌子同一排，才不會擋到被叫到總裁桌前的夥伴
     sh.position.set(shX, 0, shZ);
     scene.add(sh);
     const shelfPlant = plant(0, 0, 0.55, L.color);
