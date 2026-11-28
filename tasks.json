@@ -8,8 +8,26 @@
     },
     {
       "character": "grok",
-      "text": "新功能想法：等總裁挑一個先做",
-      "progress": 20,
+      "text": "新功能選項1｜咖啡展逛展打卡清單：明天要看的攤位、要問的事一格一格打勾，逛展不漏看、回來好整理。",
+      "progress": 0,
+      "status": "stuck"
+    },
+    {
+      "character": "grok",
+      "text": "新功能選項2｜X 審核狀態燈：看板上顯示 X 頭像和名稱是不是還在審核，不用每次問，也不會審核中誤改。",
+      "progress": 0,
+      "status": "stuck"
+    },
+    {
+      "character": "grok",
+      "text": "新功能選項3｜每日小技能進度表：顯示第幾天做好、哪些等打碼或定價，一眼看出下一個要賣的是哪一個。",
+      "progress": 0,
+      "status": "stuck"
+    },
+    {
+      "character": "grok",
+      "text": "新功能選項4｜瀏覽器任務即時進度：夥伴在網頁上做事時，看板顯示做到哪一步、要不要總裁按允許，不用一直問。",
+      "progress": 0,
       "status": "stuck"
     },
     {
