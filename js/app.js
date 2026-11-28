@@ -46,6 +46,10 @@ const ui = {
   useText: document.getElementById("use-text"),
   speechNote: document.getElementById("speech-note"),
   toast: document.getElementById("toast"),
+  skillsBody: document.getElementById("skills-body"),
+  browserBody: document.getElementById("browser-body"),
+  skillsPanel: document.getElementById("skills-panel"),
+  browserPanel: document.getElementById("browser-panel"),
 };
 
 const tasks = {};
@@ -1312,6 +1316,7 @@ function makeCollapsible(el, name, opts = {}) {
   const front = el.parentElement && el.parentElement.classList.contains("board-anchor") ? el.parentElement : el;
   const api = {
     el,
+    keepOthers: !!opts.keepOthers,
     setName(t) {
       nm.textContent = t || "";
       pill.setAttribute("aria-label", (t || "") + "：展開訊息");
@@ -1360,6 +1365,16 @@ if (town.president?.bubbleEl) {
   makeCollapsible(town.president.bubbleEl, "總裁", { kind: "speech" });
 }
 if (town.sofaBoard) makeCollapsible(town.sofaBoard, "訪客沙發", { kind: "board" });
+if (ui.skillsPanel) {
+  const skillsCb = makeCollapsible(ui.skillsPanel, "每日小技能進度表", { kind: "live", keepOthers: true });
+  const icon = skillsCb.el.querySelector(".cb-icon");
+  if (icon) icon.textContent = "📒";
+}
+if (ui.browserPanel) {
+  const browserCb = makeCollapsible(ui.browserPanel, "瀏覽器任務即時進度", { kind: "live", keepOthers: true });
+  const icon = browserCb.el.querySelector(".cb-icon");
+  if (icon) icon.textContent = "🖥";
+}
 const cardCb = makeCollapsible(ui.card, "", { kind: "card" });
 // 點畫面其他地方（輕點，不是拖曳）就把展開的都收起來
 let cbPress = null;
@@ -1399,5 +1414,131 @@ loadTasks().finally(() => {
   ui.startBtn.textContent = "點一下開始";
 });
 
+const STAGE_CLASS = {
+  已完成: "is-done",
+  等打碼: "is-wait",
+  等定價: "is-wait",
+  製作中: "is-work",
+  未確認: "is-unknown",
+};
+
+function showLiveLoading(el) {
+  if (!el) return;
+  el.replaceChildren();
+  const p = document.createElement("p");
+  p.className = "empty";
+  p.textContent = "資料讀取中";
+  el.append(p);
+}
+
+function stageClass(stage) {
+  return STAGE_CLASS[String(stage || "").trim()] || "is-unknown";
+}
+
+function renderSkills(data) {
+  const el = ui.skillsBody;
+  if (!el) return;
+  el.replaceChildren();
+  const updated = document.createElement("p");
+  updated.className = "live-meta";
+  updated.textContent = data.updated ? "更新 " + data.updated : "";
+  const next = document.createElement("p");
+  next.className = "live-next";
+  next.textContent = "下一個最接近能賣的：" + (data.next_to_sell || "……");
+  el.append(updated, next);
+  const skills = Array.isArray(data.skills) ? data.skills : [];
+  for (const skill of skills) {
+    const row = document.createElement("article");
+    row.className = "skill-row";
+    const head = document.createElement("div");
+    head.className = "skill-head";
+    const day = document.createElement("span");
+    day.className = "skill-day";
+    day.textContent = "第" + (skill.day ?? "?") + "天";
+    const title = document.createElement("strong");
+    title.className = "skill-title";
+    title.textContent = skill.title || "";
+    const chip = document.createElement("span");
+    chip.className = "stage-chip " + stageClass(skill.stage);
+    chip.textContent = skill.stage || "未確認";
+    head.append(day, title, chip);
+    if (skill.ready_to_sell) {
+      const badge = document.createElement("span");
+      badge.className = "sell-badge";
+      badge.textContent = "可以賣了";
+      head.append(badge);
+    }
+    const note = document.createElement("p");
+    note.className = "skill-note";
+    note.textContent = skill.note || "";
+    row.append(head, note);
+    el.append(row);
+  }
+}
+
+function renderBrowser(data) {
+  const el = ui.browserBody;
+  if (!el) return;
+  el.replaceChildren();
+  if (data.needs_approval) {
+    const banner = document.createElement("p");
+    banner.className = "approval-banner";
+    banner.textContent = "需要總裁按允許：" + (data.approval_note || "");
+    el.append(banner);
+  }
+  const title = document.createElement("p");
+  title.className = "browser-title";
+  title.textContent = data.title || "";
+  el.append(title);
+  if (data.active) {
+    const list = document.createElement("ol");
+    list.className = "step-list";
+    for (const step of data.steps || []) {
+      const state = step.state === "done" || step.state === "doing" ? step.state : "todo";
+      const li = document.createElement("li");
+      li.className = "step step-" + state;
+      const mark = document.createElement("span");
+      mark.className = "step-mark";
+      mark.setAttribute("aria-hidden", "true");
+      mark.textContent = state === "done" ? "✓" : state === "doing" ? "▶" : "○";
+      const text = document.createElement("span");
+      text.textContent = step.text || "";
+      li.append(mark, text);
+      list.append(li);
+    }
+    el.append(list);
+  } else {
+    const done = data.last_done || {};
+    const doneTitle = document.createElement("p");
+    doneTitle.className = "last-done-title";
+    doneTitle.textContent = done.title || "";
+    const result = document.createElement("p");
+    result.className = "last-done-result";
+    result.textContent = done.result || "";
+    el.append(doneTitle, result);
+  }
+  if (data.updated) {
+    const updated = document.createElement("p");
+    updated.className = "live-meta";
+    updated.textContent = "更新 " + data.updated;
+    el.append(updated);
+  }
+}
+
+async function loadLiveJson(file) {
+  const url = new URL(file, rootUrl);
+  url.searchParams.set("v", String(Date.now()));
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error(file);
+  return res.json();
+}
+
+function loadLiveBoards() {
+  loadLiveJson("skills_progress.json").then(renderSkills).catch(() => showLiveLoading(ui.skillsBody));
+  loadLiveJson("browser_task.json").then(renderBrowser).catch(() => showLiveLoading(ui.browserBody));
+}
+
 const refreshMs = Number(config.refreshMs) || 60000;
 setInterval(loadTasks, refreshMs);
+loadLiveBoards();
+setInterval(loadLiveBoards, refreshMs);
