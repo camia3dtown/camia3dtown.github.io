@@ -971,3 +971,20 @@ html, body { background: #fbe3e8; }
   .cal-marks li { font-size: 10.5px; }
   .review-tray-tag { width: min(120px, 38vw); }
 }
+
+/* 左右側男生／女生人數標示（2026-12-02） */
+.gender-zone-label {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 250, 246, 0.96);
+  border: 3px solid #f3c9c0;
+  box-shadow: 0 2px 0 #f0c6d2, var(--shadow);
+  color: #5a3a3a;
+  font-weight: 800;
+  font-size: 15px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (max-width: 720px) {
+  .gender-zone-label { font-size: 13px; padding: 3px 10px; border-width: 2px; }
+}

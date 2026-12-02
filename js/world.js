@@ -15,20 +15,21 @@ export const CHARACTERS = [
   { id: "wenwen", name: "文文", sign: "社群文案與排程" },
 ];
 
-// 桌子位置：後排聽語、法寶；前排豆花、鐵算盤、執行長；總裁最大桌在最後面中間。
-// side：櫃子／書架放在桌子的哪一邊（-1 左、1 右）。
+// 2026-12-02 總裁定：左邊全部男生夥伴、右邊全部女生夥伴，中間走道（圓形地毯）隔開，一眼能數人數。
+// 總裁最大桌仍在最後面中間（不列入左右側人數）。side：櫃子／書架放在桌子的哪一邊（-1 左、1 右），靠外側以免擋中間走道。
+const TEAM_MALE = ["jianjian", "shanshan", "wenwen", "tiesuan"];
+const TEAM_FEMALE = ["grok", "tingyu", "fabao", "douhua"];
 const LAYOUT = {
-  tingyu: { x: -4.8, z: -3.1, side: -1, color: 0xa9cdf0, trim: 0xd9ebfa },
-  fabao: { x: 4.8, z: -3.1, side: 1, color: 0xc9b3ec, trim: 0xe9dcfa, board: [0.85, 2.15] },
-  // 2026-11-28：豆花、鐵算盤從邊邊往內收，左右對稱的前排
-  douhua: { x: -3.6, z: 1.4, side: -1, color: 0xf8dc8a, trim: 0xfff0c4 },
-  tiesuan: { x: 3.6, z: 1.4, side: 1, color: 0xa8dcc6, trim: 0xd8f2e6 },
-  // 2026-12-02：三位新夥伴安排在左右兩側，中間走道保持暢通，方便走到總裁桌前
+  // 左側男生：前排剪剪、閃閃；後排鐵算盤、文文
   jianjian: { x: -6.95, z: 1.45, side: -1, color: 0xf4b496, trim: 0xffd8c8 },
-  shanshan: { x: 6.95, z: 1.45, side: 1, color: 0xefc56e, trim: 0xffe9b8 },
-  wenwen: { x: 6.95, z: -1.15, side: 1, color: 0xb7b6e6, trim: 0xdddcf6 },
-  // 執行長：2026-11-28 再搬到圓形地毯正中間（地毯中心 0, -0.2），面向前方
-  grok: { x: 0, z: -0.2, side: 1, color: 0xf6b6cb, trim: 0xfde0ea, board: [-0.55, 1.8], shelfDZ: 0 },
+  shanshan: { x: -3.85, z: 1.45, side: -1, color: 0xefc56e, trim: 0xffe9b8 },
+  tiesuan: { x: -6.95, z: -2.85, side: -1, color: 0xa8dcc6, trim: 0xd8f2e6 },
+  wenwen: { x: -3.85, z: -2.85, side: -1, color: 0xb7b6e6, trim: 0xdddcf6 },
+  // 右側女生：前排豆花、聽語；後排執行長、法寶（執行長靠中間走道、較近總裁桌）
+  douhua: { x: 3.85, z: 1.45, side: 1, color: 0xf8dc8a, trim: 0xfff0c4 },
+  tingyu: { x: 6.95, z: 1.45, side: 1, color: 0xa9cdf0, trim: 0xd9ebfa },
+  grok: { x: 3.85, z: -2.85, side: 1, color: 0xf6b6cb, trim: 0xfde0ea },
+  fabao: { x: 6.95, z: -2.85, side: 1, color: 0xc9b3ec, trim: 0xe9dcfa, board: [0.85, 2.15] },
 };
 const PRESIDENT = { x: 0, z: -6.6 };
 // 總裁本人的立體人偶：2026-11-27 總裁要求先藏起來（等 2D 新設計核准），椅子保持空著。程式保留，改成 true 就會出現。
@@ -1077,7 +1078,7 @@ export function createTown(canvas) {
     plant(2.5, 4.3, 1.1);
     plant(ROOM.x1 - 0.6, 4.3, 1.0, 0xa9cdf0);
     // 執行長搬走後，右前方空出來放一組植物
-    plant(5.15, 2.75, 1.25, 0xf6b6c8); // 2026-11-28 鐵算盤桌往內收，植物往外挪一點
+    plant(5.15, 2.75, 1.25, 0xf6b6c8); // 右前方，豆花與聽語座位之間的空位
     plant(5.6, 3.1, 0.95, 0xc9b3ec);
   }
 
@@ -1949,23 +1950,25 @@ export function createTown(canvas) {
   // ---------- 2D 角色立牌 ----------
   // 從座位走到總裁桌前的路線（世界座標 x, z；第一點是座位）
   const WALK = {
-    tingyu: [[-4.8, -3.72], [-3.4, -3.9], [-2.2, -4.7], [-1.55, -4.95]],
-    fabao: [[4.8, -3.72], [3.4, -3.9], [2.3, -4.7], [1.6, -4.95]],
-    douhua: [[-3.6, 0.78], [-2.6, 0.25], [-2.5, -2.4], [-2.4, -4.4], [-1.55, -4.95]],
-    tiesuan: [[3.6, 0.78], [2.8, 0.2], [2.8, -2.4], [2.9, -4.35], [2.3, -4.8], [1.6, -4.95]],
-    grok: [[0, -0.82], [-0.8, -1.25], [-1.05, -3.0], [-1.15, -5.0]], // 從地毯中間繞過椅子，走到總裁桌左前方，不擋右邊的玫瑰
-    jianjian: [[-6.95, 0.83], [-5.8, 0.15], [-4.6, -1.6], [-3.4, -3.3], [-2.3, -4.55], [-1.55, -4.95]],
-    shanshan: [[6.95, 0.83], [5.5, 0.2], [4.0, -1.5], [3.0, -3.3], [2.2, -4.55], [1.6, -4.95]],
-    wenwen: [[6.95, -1.77], [5.3, -2.15], [3.6, -3.4], [2.4, -4.5], [1.6, -4.95]],
+    // 男生走左側走廊，站到總裁桌左前方
+    jianjian: [[-6.95, 0.83], [-5.4, 0.15], [-2.35, 0.1], [-2.3, -4.4], [-1.55, -4.95]],
+    shanshan: [[-3.85, 0.83], [-2.4, 0.15], [-2.3, -4.4], [-1.55, -4.95]],
+    tiesuan: [[-6.95, -3.47], [-5.4, -3.7], [-2.4, -3.95], [-1.55, -4.95]],
+    wenwen: [[-3.85, -3.47], [-2.4, -3.95], [-1.55, -4.95]],
+    // 女生走右側走廊，站到總裁桌右前方
+    douhua: [[3.85, 0.83], [2.4, 0.15], [2.3, -4.4], [1.6, -4.95]],
+    tingyu: [[6.95, 0.83], [5.4, 0.15], [2.35, 0.1], [2.3, -4.4], [1.6, -4.95]],
+    grok: [[3.85, -3.47], [2.4, -3.95], [1.6, -4.95]],
+    fabao: [[6.95, -3.47], [5.4, -3.7], [2.4, -3.95], [1.6, -4.95]],
   };
 
-  // 剪剪→閃閃、閃閃→文文的交接路線（走中間走道與右走道，繞過桌子，不穿過家具）
+  // 剪剪→閃閃、閃閃→文文的交接路線（三人都在左側，走同側走廊，不穿過桌子）
   const HANDOFF = {
     jianjian: {
-      shanshan: [[-6.95, 0.83], [-5.35, 0.15], [-5.35, 2.35], [0, 2.45], [4.15, 2.35], [6.95, 2.25]],
+      shanshan: [[-6.95, 0.83], [-5.4, 0.2], [-5.4, 2.25], [-3.85, 2.25]],
     },
     shanshan: {
-      wenwen: [[6.95, 0.83], [5.65, 0.15], [5.65, -1.25]],
+      wenwen: [[-3.85, 0.83], [-2.5, 0.15], [-2.5, -3.2], [-2.55, -3.47]],
     },
   };
 
@@ -2112,7 +2115,7 @@ export function createTown(canvas) {
 
     const sh = shelf(L.color, 0xfff4e8, meta.id === "douhua" || meta.id === "tiesuan" || meta.id === "wenwen" ? "drawers" : "books");
     const shX = L.x + L.side * 1.65;
-    const shZ = L.z + (L.shelfDZ ?? -0.95); // 執行長的櫃子跟桌子同一排，才不會擋到被叫到總裁桌前的夥伴
+    const shZ = L.z + (L.shelfDZ ?? -0.95);
     sh.position.set(shX, 0, shZ);
     scene.add(sh);
     const shelfPlant = plant(0, 0, 0.55, L.color);
@@ -2141,7 +2144,7 @@ export function createTown(canvas) {
     g.userData.board = tb.el;
 
     // 2D 立牌（總裁核准的 new6 角色圖，1:1 原圖，只去背、腰部以下被桌子擋住）
-    const actor = standee(meta.id, L.x, L.z - 0.62, DESK_H - 0.2, L.x < 0 || meta.id === "grok" ? 1 : -1);
+    const actor = standee(meta.id, L.x, L.z - 0.62, DESK_H - 0.2, L.x < 0 ? 1 : -1);
     actor.id = meta.id;
     actor.name = meta.name;
     actor.sign = meta.sign;
@@ -2166,6 +2169,44 @@ export function createTown(canvas) {
     houses.wenwen.userData.reviewTray.getWorldPosition(v);
     shorts.trayCard.obj.position.set(v.x, v.y + 0.36, v.z + 0.06);
     scene.add(shorts.trayCard.obj);
+  }
+
+  // 左右側人數標示（地板立牌＋浮動字，總裁一眼能數）
+  {
+    const maleN = TEAM_MALE.length;
+    const femaleN = TEAM_FEMALE.length;
+    const makeZone = (text, accent, x, z) => {
+      const g = new THREE.Group();
+      const plate = mesh(rbox(1.35, 0.04, 0.48, 0.04), mat(accent), false);
+      plate.position.y = 0.02;
+      const paint = paintCanvas(512, 160, (ctx, w, h) => {
+        ctx.fillStyle = "#fffaf6";
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "#5a3a3a";
+        ctx.font = "800 72px " + CJK_FONT;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, w / 2, h / 2);
+      });
+      const face = mesh(
+        new THREE.PlaneGeometry(1.22, 0.36),
+        new THREE.MeshBasicMaterial({ map: paint.tex, transparent: true })
+      );
+      face.position.set(0, 0.22, 0.02);
+      const post = mesh(rbox(1.28, 0.4, 0.08, 0.04), mat(accent), false);
+      post.position.y = 0.22;
+      g.add(plate, post, face);
+      g.position.set(x, 0, z);
+      scene.add(g);
+      const sign = document.createElement("div");
+      sign.className = "gender-zone-label";
+      sign.textContent = text;
+      const obj = new CSS2DObject(sign);
+      obj.position.set(x, 0.7, z);
+      scene.add(obj);
+    };
+    makeZone("男生 ×" + maleN, 0xa9cdf0, -5.4, 3.15);
+    makeZone("女生 ×" + femaleN, 0xf6b6cb, 5.4, 3.15);
   }
 
   // ---------- 總裁本人（2026-11-27 核准概念圖：金色長捲髮、薰衣草紫洋裝、珍珠項鍊、拿筆簽文件） ----------
