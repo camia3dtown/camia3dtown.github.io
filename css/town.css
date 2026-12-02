@@ -184,6 +184,50 @@ button { cursor: pointer; }
   font-weight: 700;
 }
 .card .close { position: absolute; top: 10px; right: 12px; }
+.card-ident {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 4px 0 8px;
+}
+.card-portrait {
+  width: 86px;
+  height: 86px;
+  flex: 0 0 86px;
+  border-radius: 22px;
+  object-fit: cover;
+  object-position: top center;
+  border: 3px solid var(--line);
+  background: #fff6ea;
+  box-shadow: 0 4px 0 #f3d3c2;
+}
+.card-who { min-width: 0; flex: 1; }
+.card-intro {
+  margin: 0 0 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.card-greet {
+  margin: 0;
+  padding: 8px 10px;
+  background: #fff6ea;
+  border: 2px solid #f3e0d4;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.note-head { display: flex; align-items: center; gap: 8px; }
+.note-avatar, .board-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top center;
+  border: 2px solid #f3e0d4;
+  background: #fff6ea;
+  flex: 0 0 28px;
+}
+.board-avatar { width: 26px; height: 26px; flex: 0 0 26px; }
 .task-row {
   margin-top: 10px;
   padding-top: 8px;
@@ -504,6 +548,7 @@ html, body { background: #fbe3e8; }
   gap: 6px;
   font-size: 14px;
 }
+.board-head strong { flex: 1; min-width: 0; }
 .board-sign {
   padding: 1px 8px;
   border-radius: 999px;

@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { createTown, CHARACTERS } from "./world.js?v=20261202u";
-import { createAudio } from "./audio.js?v=20261202u";
+import { createTown, CHARACTERS } from "./world.js?v=20261202w";
+import { createAudio } from "./audio.js?v=20261202w";
 
 const STATUS_LABEL = { ok: "順利", stuck: "卡住", overdue: "逾期" };
 const NAME_RULES = [
@@ -9,12 +9,43 @@ const NAME_RULES = [
   { id: "fabao", keys: ["法寶", "法宝"] },
   { id: "douhua", keys: ["豆花"] },
   { id: "grok", keys: ["grok", "coo", "執行長", "执行长"] },
-  { id: "jianjian", keys: ["剪剪", "剪片", "剪片師", "剪片师"] },
-  { id: "shanshan", keys: ["閃閃", "闪闪", "動態", "动态"] },
-  { id: "wenwen", keys: ["文文", "文案", "排程"] },
+  { id: "jianjian", keys: ["剪剪", "jianjian", "剪片", "剪片師", "剪片师"] },
+  { id: "shanshan", keys: ["閃閃", "闪闪", "shanshan", "動態字幕", "動態", "动态", "開頭鉤子", "钩子"] },
+  { id: "wenwen", keys: ["文文", "wenwen", "文案", "排程"] },
 ];
 
 const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
+const ART_FILE = { grok: "ceo" };
+function portraitUrl(id) {
+  const meta = byId[id];
+  const file = (meta && meta.art) || ART_FILE[id] || id;
+  return new URL(`../assets/chars/${file}_a.png?v=20261202w`, import.meta.url).href;
+}
+function portraitImg(id, className) {
+  const meta = byId[id];
+  if (!meta) return null;
+  const img = document.createElement("img");
+  img.className = className;
+  img.src = portraitUrl(id);
+  img.alt = meta.name;
+  img.width = 86;
+  img.height = 86;
+  return img;
+}
+// 點開卡片或打招呼時用；沒寫簡介也絕不用「開發部經理」這類預設職稱，只報真實姓名與職掌。
+function partnerLines(id) {
+  const meta = byId[id];
+  if (!meta) return { name: "", sign: "", intro: "", greet: "" };
+  const name = meta.name;
+  const sign = meta.sign;
+  return {
+    name,
+    sign,
+    intro: meta.intro || `我是${name}，負責${sign}。`,
+    greet: meta.greet || `總裁好，我是${name}，負責${sign}。`,
+  };
+}
+
 const rootUrl = new URL("../", import.meta.url);
 const config = window.CAMIA_CONFIG || { sheetsCsvUrl: "", refreshMs: 60000 };
 
@@ -203,11 +234,35 @@ function fillCard(id) {
     return;
   }
   const meta = byId[id];
-  ui.cardTitle.textContent = meta.name;
-  ui.cardRole.textContent = meta.sign;
+  if (!meta) {
+    ui.cardTitle.textContent = "";
+    ui.cardRole.textContent = "";
+    ui.cardList.replaceChildren();
+    return;
+  }
+  const lines = partnerLines(id);
+  ui.cardTitle.textContent = lines.name;
+  ui.cardRole.textContent = lines.sign;
   const list = sortTasks(tasks[id] || []);
   const notes = notifications.filter((n) => n.characterId === id);
   ui.cardList.replaceChildren();
+  {
+    const ident = document.createElement("div");
+    ident.className = "card-ident";
+    const img = portraitImg(id, "card-portrait");
+    if (img) ident.appendChild(img);
+    const who = document.createElement("div");
+    who.className = "card-who";
+    const intro = document.createElement("p");
+    intro.className = "card-intro";
+    intro.textContent = lines.intro;
+    const greet = document.createElement("p");
+    greet.className = "card-greet";
+    greet.textContent = "💬 " + lines.greet;
+    who.append(intro, greet);
+    ident.appendChild(who);
+    ui.cardList.appendChild(ident);
+  }
   {
     const a = actors[id];
     const away = a && a.mode !== "idle" && a.mode !== "sit";
@@ -284,7 +339,15 @@ function openCard(id) {
   ui.card.hidden = false;
   cardCb.setName(ui.cardTitle.textContent);
   cardCb.set(true);
-  if (byId[id]) audio.playCharacter(id);
+  if (byId[id]) {
+    audio.playCharacter(id);
+    const a = actors[id];
+    const lines = partnerLines(id);
+    if (a && lines.greet) {
+      showBubble(a, lines.greet);
+      talk(a, 3.4);
+    }
+  }
 }
 
 function parseCsv(text) {
@@ -378,17 +441,22 @@ function renderNotes() {
       const meta = byId[note.characterId];
       const priority = note.characterId === "tiesuan";
       li.className = priority ? "note is-priority" : "note";
+      const head = document.createElement("div");
+      head.className = "note-head";
+      const av = meta ? portraitImg(note.characterId, "note-avatar") : null;
       const who = document.createElement("strong");
       who.textContent = meta ? meta.name : note.characterId;
+      if (av) head.append(av, who);
+      else head.append(who);
       const body = document.createElement("p");
       body.textContent = note.text || "";
       if (priority) {
         const pill = document.createElement("span");
         pill.className = "pill";
         pill.textContent = "優先";
-        li.append(pill, who, body);
+        li.append(pill, head, body);
       } else {
-        li.append(who, body);
+        li.append(head, body);
       }
       ui.notifyList.appendChild(li);
     }
@@ -1351,6 +1419,7 @@ window.CAMIA = {
   talking: (id) => !!actors[id]?.talking,
   call: (id) => callPartner(id),
   dismiss: (id) => dismiss(id),
+  openCard: (id) => openCard(id),
   handoff: (fromId) => startHandoff(fromId || "jianjian"),
   setHandoffAuto: (on) => {
     handoffAuto = !!on;

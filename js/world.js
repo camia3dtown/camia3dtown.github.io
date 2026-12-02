@@ -5,14 +5,30 @@ import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer
 
 // 粉彩大辦公室（2026-11-27 總裁核准概念圖）。
 export const CHARACTERS = [
-  { id: "grok", name: "執行長", sign: "團隊目標" },
-  { id: "tingyu", name: "聽語秘書", sign: "語音協助" },
-  { id: "fabao", name: "法寶", sign: "法律整理" },
-  { id: "douhua", name: "豆花", sign: "甜點支援" },
-  { id: "tiesuan", name: "鐵算盤", sign: "金流紀錄" },
-  { id: "jianjian", name: "剪剪", sign: "剪片師" },
-  { id: "shanshan", name: "閃閃", sign: "動態字幕／開頭鉤子" },
-  { id: "wenwen", name: "文文", sign: "社群文案與排程" },
+  { id: "grok", name: "執行長", sign: "團隊目標", art: "ceo",
+    intro: "我是執行長，負責帶團隊把目標落地。週會重點我會先幫總裁整理好。",
+    greet: "總裁好，我是執行長，負責團隊目標。有要決策的再叫我。" },
+  { id: "tingyu", name: "聽語秘書", sign: "語音協助", art: "tingyu",
+    intro: "我是聽語秘書，負責語音協助。總裁用說的，我來幫忙聽和記。",
+    greet: "總裁好，我是聽語秘書，負責語音協助。有要吩咐的請直接說。" },
+  { id: "fabao", name: "法寶", sign: "法律整理", art: "fabao",
+    intro: "我是法寶，負責法律整理。合約和文件歸檔交給我。",
+    greet: "總裁好，我是法寶，負責法律整理。需要看文件再叫我。" },
+  { id: "douhua", name: "豆花", sign: "甜點支援", art: "douhua",
+    intro: "我是豆花，負責甜點支援。活動和海報我會先準備好，再請總裁選。",
+    greet: "總裁好，我是豆花，負責甜點支援。想吃甜的或要看海報隨時叫我。" },
+  { id: "tiesuan", name: "鐵算盤", sign: "金流紀錄", art: "tiesuan",
+    intro: "我是鐵算盤，負責金流紀錄。收支和對帳我會盯好。",
+    greet: "總裁好，我是鐵算盤，負責金流紀錄。帳目有問題立刻跟您說。" },
+  { id: "jianjian", name: "剪剪", sign: "剪片師", art: "jianjian",
+    intro: "我是剪剪，團隊的剪片師。負責把今天的短影音先粗剪好，再交給閃閃加動態。",
+    greet: "總裁好，我是剪剪，負責剪片。有要看的片段隨時叫我！" },
+  { id: "shanshan", name: "閃閃", sign: "動態字幕／開頭鉤子", art: "shanshan",
+    intro: "我是閃閃，負責動態字幕和開頭鉤子。粗剪過來後，我會把畫面變好看、字也跟著動。",
+    greet: "總裁好，我是閃閃，負責動態字幕和開頭鉤子。做好了再交給文文。" },
+  { id: "wenwen", name: "文文", sign: "社群文案與排程", art: "wenwen",
+    intro: "我是文文，負責社群文案和排程。文案會先放在待審盤，總裁看過批准才會發。",
+    greet: "總裁好，我是文文，負責社群文案和排程。草稿好了會先請總裁看過。" },
 ];
 
 // 2026-12-02 總裁定：左邊全部男生夥伴、右邊全部女生夥伴，中間走道（圓形地毯）隔開，一眼能數人數。
@@ -35,9 +51,9 @@ const PRESIDENT = { x: 0, z: -6.6 };
 // 總裁本人的立體人偶：2026-11-27 總裁要求先藏起來（等 2D 新設計核准），椅子保持空著。程式保留，改成 true 就會出現。
 const SHOW_PRESIDENT_FIGURE = false;
 const DOOR = { x: -10.5, z: -6.2 };
-// 2026-12-02：舊位在左牆中段（x=-9.55, z=-1.7），茶几與訪客走線貼著鐵算盤櫃子，從預設鏡頭也挡住左側男生座位。
-// 改放到左前方空角、靠前牆面向辦公室（長邊沿前牆），預設鏡頭看得到、又不擋剪剪桌子、地毯走道與剪剪→閃閃→文文交接路線。
-const SOFA = { x: -8.05, z: 4.18, rot: Math.PI };
+// 2026-12-02：總裁說沙發要在預設鏡頭的「右上角」才看得到（畫面右上＝辦公室右後方、法寶一側靠後牆），面向辦公室，預設鏡頭看得到人影。
+// 不擋法寶／執行長的桌子、女生標示、中間地毯走道、剪剪→閃閃→文文交接路線。訪客從門口沿總裁桌前方走到右後沙發角。
+const SOFA = { x: 8.55, z: -6.55, rot: 0 };
 
 export function createTown(canvas) {
   const scene = new THREE.Scene();
@@ -1038,8 +1054,8 @@ export function createTown(canvas) {
   const sofaMain = sofa(0xf6b6c8, 2);
   sofaG.add(sofaMain);
   const armChair = armchair(0xc9b3ec);
-  armChair.position.set(0.92, 0, 1.02);
-  armChair.rotation.y = -0.85;
+  armChair.position.set(1.05, 0, 0.98);
+  armChair.rotation.y = -0.75;
   sofaG.add(armChair);
   const table = new THREE.Group();
   const tTop = mesh(new THREE.CylinderGeometry(0.38, 0.4, 0.06, 24), mat(0xfff6ea));
@@ -1056,7 +1072,7 @@ export function createTown(canvas) {
   const bud = mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(0xf6a9bd), false);
   bud.position.set(0.02, 0.54, 0.12);
   table.add(bud);
-  table.position.set(0.08, 0, 0.92);
+  table.position.set(0.06, 0, 0.9);
   sofaG.add(table);
   sofaG.position.set(SOFA.x, 0, SOFA.z);
   sofaG.rotation.y = SOFA.rot;
@@ -1071,7 +1087,7 @@ export function createTown(canvas) {
   sofaBoard.innerHTML = '<div class="sofa-head">🛋️ 訪客沙發</div><div class="sofa-body">今天還沒有訪客。</div>';
   sofaAnchor.appendChild(sofaBoard);
   const sofaLabel = new CSS2DObject(sofaAnchor);
-  sofaLabel.position.set(SOFA.x + 0.15, 1.7, SOFA.z - 1.2);
+  sofaLabel.position.set(SOFA.x + 0.2, 1.7, SOFA.z + 1.25);
   scene.add(sofaLabel);
   // 雙人沙發兩個座位＋一張單人椅。座標已把沙發角的旋轉算進去。
   const worldFromLocal = (lx, lz) => {
@@ -1081,18 +1097,19 @@ export function createTown(canvas) {
   const guestSeats = [
     { local: [-0.39, 0.08], rot: SOFA.rot },
     { local: [0.39, 0.08], rot: SOFA.rot },
-    { local: [0.92, 1.02], rot: SOFA.rot - 0.85 },
+    { local: [1.05, 0.98], rot: SOFA.rot - 0.75 },
   ].map((s) => {
     const p = worldFromLocal(s.local[0], s.local[1]);
     const approach = worldFromLocal(s.local[0] + (s.local[1] > 0.5 ? 0 : 0.15), s.local[1] + (s.local[1] > 0.5 ? 0.15 : 0.7));
     return { x: p.x, z: p.z, y: 0.28, rot: s.rot, approach: new THREE.Vector3(approach.x, 0, approach.z) };
   });
   const doorIn = new THREE.Vector3(ROOM.x0 + 0.35, 0, DOOR.z);
-  // 貼著左牆走到左前角落，不經過鐵算盤／剪剪的桌子，也不走上圓形地毯
+  // 從左後門走進，沿總裁桌前方（不走上圓形地毯、不穿過夥伴桌子）走到右後沙發角
   const guestPath = [
-    new THREE.Vector3(-9.5, 0, -5.4),
-    new THREE.Vector3(-9.5, 0, -1.4),
-    new THREE.Vector3(-9.5, 0, 2.4),
+    new THREE.Vector3(-8.6, 0, -5.35),
+    new THREE.Vector3(-2.2, 0, -5.35),
+    new THREE.Vector3(2.2, 0, -5.35),
+    new THREE.Vector3(7.15, 0, -5.35),
   ];
 
   // ---------- 其他擺設 ----------
@@ -1143,17 +1160,17 @@ export function createTown(canvas) {
     const radio = mesh(rbox(0.36, 0.24, 0.18, 0.06), mat(0xf6b6c8));
     radio.position.set(-0.3, 1.22, 0);
     dresser.add(radio);
-    dresser.position.set(ROOM.x1 - 0.5, 0, -6.6);
+    dresser.position.set(ROOM.x1 - 0.5, 0, -8.15);
     dresser.rotation.y = -Math.PI / 2;
     scene.add(dresser);
     // 植物
     plant(ROOM.x0 + 0.6, ROOM.z0 + 0.6, 1.3, 0xc9b3ec);
     plant(-3.0, ROOM.z0 + 0.6, 1.0);
     plant(2.4, ROOM.z0 + 0.6, 1.0, 0xa9cdf0);
-    plant(ROOM.x1 - 0.6, ROOM.z0 + 0.6, 1.2);
+    plant(5.9, ROOM.z0 + 0.6, 1.15);
     plant(ROOM.x0 + 0.55, -3.9, 1.0, 0xa8dcc6);
     plant(ROOM.x0 + 0.55, 0.6, 1.0, 0xf8dc8a);
-    plant(ROOM.x1 - 0.6, -3.4, 1.1, 0xc9b3ec);
+    plant(ROOM.x1 - 0.6, -1.55, 1.1, 0xc9b3ec);
     plant(-2.5, 4.3, 1.1, 0xf8dc8a);
     plant(2.5, 4.3, 1.1);
     plant(ROOM.x1 - 0.6, 4.3, 1.0, 0xa9cdf0);
@@ -2207,13 +2224,19 @@ export function createTown(canvas) {
     const tb = taskboard(hex(L.trim));
     const head = document.createElement("div");
     head.className = "board-head";
+    const av = document.createElement("img");
+    av.className = "board-avatar";
+    av.alt = meta.name;
+    av.width = 28;
+    av.height = 28;
+    av.src = new URL(`../assets/chars/${meta.art || (meta.id === "grok" ? "ceo" : meta.id)}_a.png?v=20261202w`, import.meta.url).href;
     const nm = document.createElement("strong");
     nm.textContent = meta.name;
     const sg = document.createElement("span");
     sg.className = "board-sign";
     sg.style.setProperty("--accent", hex(L.color));
     sg.textContent = meta.sign;
-    head.append(nm, sg);
+    head.append(av, nm, sg);
     const list = document.createElement("div");
     list.className = "board-list";
     tb.el.replaceChildren(head, list);
@@ -2333,30 +2356,108 @@ export function createTown(canvas) {
   })();
 
   // ---------- 訪客小人（顏色由 tasks.json 決定） ----------
+  function ribbonBow(color, inner = 0xfff6ea) {
+    const g = new THREE.Group();
+    const loopL = mesh(new THREE.SphereGeometry(0.055, 10, 8), mat(color), false);
+    loopL.scale.set(1.15, 0.7, 0.45);
+    loopL.position.set(-0.055, 0, 0);
+    const loopR = loopL.clone();
+    loopR.position.x = 0.055;
+    const knot = mesh(new THREE.SphereGeometry(0.032, 8, 6), mat(inner), false);
+    const tailL = mesh(rbox(0.035, 0.1, 0.02, 0.01), mat(color), false);
+    tailL.position.set(-0.04, -0.07, 0);
+    tailL.rotation.z = 0.4;
+    const tailR = mesh(rbox(0.035, 0.1, 0.02, 0.01), mat(color), false);
+    tailR.position.set(0.04, -0.07, 0);
+    tailR.rotation.z = -0.4;
+    g.add(loopL, loopR, knot, tailL, tailR);
+    return g;
+  }
+  function styleGuestHair(head, color, ribbonColor) {
+    const m = mat(color);
+    hairVolume(head, color, { sy: 1.18, cy: 0.1, sx: 1.12, sz: 0.95, sideR: 0.16, sideY: -0.04 });
+    scallopBangs(head, color, { y: 0.17, z: 0.27, spread: 0.22, r: 0.085, sy: 0.78, count: 6 });
+    // 柔軟波浪髮：耳側與後頸幾綹捲髮
+    const waves = [
+      [-0.28, -0.12, 0.04, 0.11, 1.6, 0.7, 0.35],
+      [0.28, -0.12, 0.04, 0.11, 1.6, 0.7, -0.35],
+      [-0.22, -0.22, -0.08, 0.1, 1.85, 0.65, 0.2],
+      [0.22, -0.22, -0.08, 0.1, 1.85, 0.65, -0.2],
+      [0, -0.08, -0.2, 0.14, 1.15, 0.75, 0],
+      [-0.16, 0.12, -0.16, 0.1, 0.9, 0.7, 0.5],
+      [0.16, 0.12, -0.16, 0.1, 0.9, 0.7, -0.5],
+    ];
+    for (const [x, y, z, r, sy, sx, tilt] of waves) {
+      const lock = mesh(new THREE.SphereGeometry(r, 10, 8), m, false);
+      lock.scale.set(sx, sy, 0.7);
+      lock.position.set(x, y, z);
+      lock.rotation.z = tilt;
+      head.add(lock);
+    }
+    const bow = ribbonBow(ribbonColor, 0xfff6ea);
+    bow.scale.setScalar(0.95);
+    bow.position.set(0.22, 0.2, 0.16);
+    bow.rotation.y = -0.4;
+    head.add(bow);
+    const clip = flowerClip(0xf6a9bd, 0xfff4b0);
+    clip.position.set(-0.22, 0.18, 0.2);
+    head.add(clip);
+  }
+  function refineGuestFace(head) {
+    // 稍大一點的眼睛、細睫毛、小小鼻子，讓訪客臉更接近夥伴立牌的可愛程度
+    const eyes = head.children.filter((c) => c.isGroup && c.children.length >= 4 && Math.abs(c.position.x) > 0.05 && Math.abs(c.position.x) < 0.2);
+    for (const eg of eyes) {
+      eg.scale.set(1.12, 1.12, 1.05);
+      const xSign = Math.sign(eg.position.x) || 1;
+      for (const [dx, dy, rot] of [[-0.03, 0.055, 0.5], [0.01, 0.062, 0.15], [0.035, 0.05, -0.35]]) {
+        const lash = mesh(rbox(0.028, 0.007, 0.008, 0.003), mat(0x3a2a28), false);
+        lash.position.set(dx, dy, 0.055);
+        lash.rotation.z = rot * xSign;
+        eg.add(lash);
+      }
+    }
+    const nose = mesh(new THREE.SphereGeometry(0.022, 8, 6), mat(0xf3c2b4), false);
+    nose.scale.set(0.85, 0.7, 0.7);
+    nose.position.set(0, -0.07, 0.32);
+    head.add(nose);
+  }
+  function fluffGuestDress(root, dress, light) {
+    const layer = mesh(new THREE.SphereGeometry(0.3, 16, 12), mat(dress), false);
+    layer.scale.set(1.05, 0.55, 1.0);
+    layer.position.y = 0.4;
+    const underskirt = mesh(new THREE.SphereGeometry(0.26, 14, 10), mat(light), false);
+    underskirt.scale.set(1.05, 0.45, 1.0);
+    underskirt.position.y = 0.38;
+    const sash = mesh(rbox(0.34, 0.055, 0.22, 0.025), mat(0xfde0ea), false);
+    sash.position.y = 0.54;
+    const rose = flowerClip(0xf6a9bd, 0xfff6ea);
+    rose.scale.setScalar(0.85);
+    rose.position.set(0.12, 0.56, 0.12);
+    root.add(underskirt, layer, sash, rose);
+  }
   function makeGuest(colorStr) {
-    const c = new THREE.Color(colorStr || "#9fc8f0");
-    const light = c.clone().lerp(new THREE.Color(0xffffff), 0.5);
-    const dark = c.clone().lerp(new THREE.Color(0x4a3a40), 0.35);
-    const hair = new THREE.Color(0x6b4a3a).lerp(c, 0.28);
+    const c = new THREE.Color(colorStr || "#f2b48c");
+    const dress = c.clone().lerp(new THREE.Color(0xf6b6c8), 0.4);
+    const light = dress.clone().lerp(new THREE.Color(0xfff6ea), 0.45);
+    const hair = new THREE.Color(0x6b4a3a).lerp(new THREE.Color(0xc4896a), 0.4).lerp(c, 0.12);
     const actor = chibi({
-      dress: c.getHex(),
-      shirt: 0xfff6ea,
+      skin: 0xffe1d0,
+      headScale: 1.3,
+      dress: dress.getHex(),
+      shirt: 0xfff8f2,
       skirt: true,
       puffSleeves: light.getHex(),
-      shoes: dark.getHex(),
-      hair: (head) => {
-        hairVolume(head, hair.getHex(), { sy: 1.12, cy: 0.08 });
-        scallopBangs(head, hair.getHex(), { y: 0.16, z: 0.25, spread: 0.2, r: 0.08 });
-        const clip = flowerClip(0xf6a9bd, 0xfff6ea);
-        clip.position.set(-0.21, 0.18, 0.2);
-        head.add(clip);
-      },
+      collar: 0xfffaf6,
+      shoes: 0xe8a0b0,
+      hair: (head) => styleGuestHair(head, hair.getHex(), 0xf6b6c8),
     });
+    refineGuestFace(actor.parts.head);
+    fluffGuestDress(actor.group, dress.getHex(), light.getHex());
     actor.group.userData.pick = "sofa";
     actor.phase = Math.random() * Math.PI * 2;
     actor.moving = false;
     actor.sit = 0;
-    actor.seatY = 0.28;
+    actor.seatY = 0.3;
     scene.add(actor.group);
     pickables.push(actor.group);
     return actor;
