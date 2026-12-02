@@ -1,0 +1,16 @@
+{
+  "updated": "2026-12-02 10:28",
+  "date": "2026-12-02",
+  "current_step": "cut",
+  "video": {
+    "title": "今天這支短影音",
+    "previewed": false,
+    "posted": false
+  },
+  "pending_review": [
+    {
+      "kind": "copy",
+      "title": "中英雙語文案草稿"
+    }
+  ]
+}

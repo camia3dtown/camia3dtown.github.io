@@ -727,6 +727,19 @@ export function createTown(canvas) {
           g.add(cell);
         }
       }
+
+      // 待總裁審核盒子（2026-12-02 總裁核准：只新增，不改原有手帳／筆／手機／日曆磚位置）
+      const tray = new THREE.Group();
+      const box = mesh(rbox(0.48, 0.12, 0.38, 0.03), mat(0xdddcf6));
+      const inner = mesh(rbox(0.4, 0.06, 0.3, 0.02), mat(0xfffaf3), false);
+      inner.position.y = 0.05;
+      const front = mesh(rbox(0.48, 0.1, 0.03, 0.02), mat(0xb7b6e6), false);
+      front.position.set(0, 0.08, 0.2);
+      tray.add(box, inner, front, shorts.trayItems);
+      shorts.trayItems.position.set(0, 0.02, 0);
+      tray.position.set(-0.68, h + 0.02, 0.18);
+      g.add(tray);
+      g.userData.reviewTray = tray;
     },
     grok(g, h) {
       const mon = new THREE.Group();
@@ -1067,6 +1080,396 @@ export function createTown(canvas) {
     plant(5.15, 2.75, 1.25, 0xf6b6c8); // 2026-11-28 鐵算盤桌往內收，植物往外挪一點
     plant(5.6, 3.1, 0.95, 0xc9b3ec);
   }
+
+
+  // ---------- 短影音流水線、今日牆螢幕、一天一支小日曆（2026-12-02，只新增、不改原擺設） ----------
+  const CJK_FONT = '"Noto Sans CJK TC", "Noto Sans CJK SC", sans-serif';
+  const PIPELINE_STEPS = [
+    { id: "cut", label: "剪片" },
+    { id: "motion", label: "動態" },
+    { id: "copy", label: "文案" },
+    { id: "review", label: "總裁審核" },
+  ];
+
+  function paintCanvas(w, h, draw) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d");
+    draw(ctx, w, h);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    return { canvas: c, ctx, tex };
+  }
+
+  function roundedRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function defaultShortsState() {
+    return {
+      date: "",
+      current_step: "cut",
+      video: { title: "今天這支短影音", previewed: false, posted: false },
+      pending_review: [{ kind: "copy", title: "中英雙語文案草稿" }],
+    };
+  }
+
+  function twDateParts(iso) {
+    const raw = String(iso || "").trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      const [y, m, d] = raw.split("-").map(Number);
+      return { y, m, d, label: m + "月" + d + "日" };
+    }
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()).split("-");
+    const y = +parts[0], m = +parts[1], d = +parts[2];
+    return { y, m, d, label: m + "月" + d + "日" };
+  }
+
+  function cssBoard(className) {
+    const anchor = document.createElement("div");
+    anchor.className = "board-anchor";
+    const el = document.createElement("div");
+    el.className = "shorts-board " + className;
+    anchor.appendChild(el);
+    const obj = new CSS2DObject(anchor);
+    return { el, obj, anchor };
+  }
+
+  const shorts = {
+    state: defaultShortsState(),
+    pipeline: cssBoard("pipeline-board"),
+    screenCard: cssBoard("wall-screen-card"),
+    calendarCard: cssBoard("day-cal-card"),
+    trayCard: cssBoard("review-tray-tag"),
+    trayItems: new THREE.Group(),
+  };
+
+  function drawPipelineTex(ctx, w, h, state) {
+    const step = (state && state.current_step) || "cut";
+    ctx.fillStyle = "#fffaf6";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#f3c9c0";
+    ctx.lineWidth = 16;
+    roundedRect(ctx, 12, 12, w - 24, h - 24, 36);
+    ctx.stroke();
+    ctx.fillStyle = "#6a3a44";
+    ctx.font = "800 70px " + CJK_FONT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("短影音流水線", w / 2, 86);
+    const n = PIPELINE_STEPS.length;
+    const boxW = 220;
+    const gap = 72;
+    const total = n * boxW + (n - 1) * gap;
+    let x = (w - total) / 2;
+    const y = 160;
+    const boxH = 150;
+    PIPELINE_STEPS.forEach((s, i) => {
+      const on = s.id === step;
+      roundedRect(ctx, x, y, boxW, boxH, 28);
+      ctx.fillStyle = on ? "#f6b6cb" : "#fff3ea";
+      ctx.fill();
+      ctx.lineWidth = on ? 10 : 5;
+      ctx.strokeStyle = on ? "#e88aa8" : "#efd2c4";
+      ctx.stroke();
+      ctx.fillStyle = on ? "#6a2e44" : "#7a5a55";
+      ctx.font = (on ? "800 " : "700 ") + "52px " + CJK_FONT;
+      ctx.fillText(s.label, x + boxW / 2, y + (on ? 58 : 75));
+      if (on) {
+        ctx.font = "700 32px " + CJK_FONT;
+        ctx.fillStyle = "#8a3a52";
+        ctx.fillText("進行中", x + boxW / 2, y + 112);
+      }
+      if (i < n - 1) {
+        ctx.fillStyle = "#e8b0a4";
+        ctx.font = "800 56px " + CJK_FONT;
+        ctx.fillText("→", x + boxW + gap / 2, y + boxH / 2);
+      }
+      x += boxW + gap;
+    });
+  }
+
+  function drawScreenTex(ctx, w, h, state) {
+    const video = (state && state.video) || { title: "今天這支短影音", previewed: false, posted: false };
+    ctx.fillStyle = "#3a3238";
+    ctx.fillRect(0, 0, w, h);
+    [
+      [36, 36, 312, 170, "#f6a9bd"],
+      [36, 220, 148, 110, "#a9cdf0"],
+      [200, 220, 148, 110, "#f8dc8a"],
+      [36, 346, 312, 80, "#a8dcc6"],
+    ].forEach(([x, y, bw, bh, c]) => {
+      ctx.fillStyle = c;
+      roundedRect(ctx, x, y, bw, bh, 22);
+      ctx.fill();
+    });
+    ctx.beginPath();
+    ctx.moveTo(w * 0.42, h * 0.3);
+    ctx.lineTo(w * 0.42, h * 0.48);
+    ctx.lineTo(w * 0.62, h * 0.39);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255,250,246,0.92)";
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,250,246,0.96)";
+    roundedRect(ctx, 24, 450, w - 48, 100, 20);
+    ctx.fill();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#5a3a3a";
+    ctx.font = "700 28px " + CJK_FONT;
+    ctx.fillText(String(video.title || "今天這支短影音").slice(0, 14), w / 2, 478);
+    ctx.font = "800 30px " + CJK_FONT;
+    if (!video.previewed) {
+      ctx.fillStyle = "#6a4a14";
+      ctx.fillText("等總裁看過", w / 2, 518);
+    } else if (!video.posted) {
+      ctx.fillStyle = "#3f7a3d";
+      ctx.fillText("總裁已看過", w / 2, 518);
+    } else {
+      ctx.fillStyle = "#3f7a3d";
+      ctx.fillText("今日已發出", w / 2, 518);
+    }
+  }
+
+  function drawCalTex(ctx, w, h, state) {
+    const d = twDateParts(state && state.date);
+    const video = (state && state.video) || { previewed: false, posted: false };
+    ctx.fillStyle = "#fffaf6";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#b7b6e6";
+    ctx.fillRect(0, 0, w, 70);
+    ctx.fillStyle = "#3f3a6a";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "800 36px " + CJK_FONT;
+    ctx.fillText("一天一支", w / 2, 36);
+    ctx.font = "800 48px " + CJK_FONT;
+    ctx.fillText(d.label, w / 2, 112);
+    [
+      [140, "總裁看過", video.previewed ? "已看過" : "還沒看", video.previewed],
+      [200, "已經發出", video.posted ? "已發出" : "還沒發", video.posted],
+    ].forEach(([y, label, flag, yes]) => {
+      roundedRect(ctx, 24, y, w - 48, 48, 12);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+      ctx.strokeStyle = "#dddcf6";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.font = "700 24px " + CJK_FONT;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#5a3a3a";
+      ctx.fillText(label, 40, y + 24);
+      ctx.textAlign = "right";
+      ctx.fillStyle = yes ? "#3f7a3d" : "#8a6312";
+      ctx.font = "800 24px " + CJK_FONT;
+      ctx.fillText(flag, w - 40, y + 24);
+    });
+  }
+
+  // 流水線看板放後牆左側（避開衣櫃與窗戶）；今日螢幕與一天一支日曆放右邊牆，靠近閃閃、文文
+  {
+    const wallZ = ROOM.z0 + 0.08;
+    const pipePaint = paintCanvas(1280, 480, (ctx, w, h) => drawPipelineTex(ctx, w, h, shorts.state));
+    const pipeFrame = mesh(rbox(2.7, 1.08, 0.08, 0.05), mat(0xfff0e4), false);
+    const pipeFace = mesh(
+      new THREE.PlaneGeometry(2.52, 0.96),
+      new THREE.MeshBasicMaterial({ map: pipePaint.tex })
+    );
+    pipeFace.position.z = 0.045;
+    const pipeG = new THREE.Group();
+    pipeG.add(pipeFrame, pipeFace);
+    pipeG.position.set(-4.05, 2.24, wallZ);
+    walls.back.add(pipeG);
+
+    const screenPaint = paintCanvas(384, 576, (ctx, w, h) => drawScreenTex(ctx, w, h, shorts.state));
+    const mon = new THREE.Group();
+    const bezel = mesh(rbox(0.72, 1.1, 0.08, 0.04), mat(0xf4b496), false);
+    const glass = mesh(
+      new THREE.PlaneGeometry(0.6, 0.96),
+      new THREE.MeshBasicMaterial({ map: screenPaint.tex })
+    );
+    glass.position.z = 0.045;
+    mon.add(bezel, glass);
+    mon.position.set(1.05, 2.3, wallZ);
+    walls.back.add(mon);
+
+    const calPaint = paintCanvas(512, 512, (ctx, w, h) => drawCalTex(ctx, w, h, shorts.state));
+    const calG = new THREE.Group();
+    const calBody = mesh(rbox(0.76, 0.92, 0.08, 0.04), mat(0xdddcf6), false);
+    const calTop = mesh(rbox(0.76, 0.2, 0.09, 0.03), mat(0xb7b6e6), false);
+    calTop.position.y = 0.38;
+    const calFace = mesh(
+      new THREE.PlaneGeometry(0.66, 0.78),
+      new THREE.MeshBasicMaterial({ map: calPaint.tex })
+    );
+    calFace.position.z = 0.05;
+    calG.add(calBody, calTop, calFace);
+    calG.position.set(1.95, 2.22, wallZ);
+    walls.back.add(calG);
+
+    shorts.pipeline.obj.position.set(-4.05, 2.88, wallZ + 0.15);
+    shorts.screenCard.obj.position.set(1.05, 2.95, wallZ + 0.15);
+    shorts.calendarCard.obj.position.set(1.95, 2.8, wallZ + 0.15);
+    scene.add(shorts.pipeline.obj, shorts.screenCard.obj, shorts.calendarCard.obj);
+    shorts.pipeTex = pipePaint;
+    shorts.screenTex = screenPaint;
+    shorts.calTex = calPaint;
+  }
+
+  function renderTrayCards(items) {
+    const g = shorts.trayItems;
+    while (g.children.length) g.remove(g.children[0]);
+    const list = Array.isArray(items) ? items.slice(0, 3) : [];
+    list.forEach((it, i) => {
+      const card = mesh(rbox(0.28, 0.012, 0.2, 0.008), mat(i % 2 ? 0xfff6ea : 0xfde0ea), false);
+      card.position.set(0, 0.045 + i * 0.02, 0.01 - i * 0.02);
+      card.rotation.y = (i - 1) * 0.12;
+      g.add(card);
+    });
+  }
+
+  function setShortsState(raw) {
+    const next = defaultShortsState();
+    if (raw && typeof raw === "object") {
+      if (raw.date) next.date = String(raw.date);
+      if (raw.current_step) next.current_step = String(raw.current_step);
+      if (raw.video && typeof raw.video === "object") {
+        if (raw.video.title) next.video.title = String(raw.video.title).trim() || next.video.title;
+        next.video.previewed = !!raw.video.previewed;
+        next.video.posted = !!raw.video.posted;
+      }
+      if (Array.isArray(raw.pending_review)) {
+        next.pending_review = raw.pending_review
+          .map((it) => ({
+            kind: String(it.kind || "").trim(),
+            title: String(it.title || it.text || "").trim(),
+          }))
+          .filter((it) => it.title);
+      }
+    }
+    const known = PIPELINE_STEPS.some((s) => s.id === next.current_step);
+    if (!known) next.current_step = "cut";
+    shorts.state = next;
+
+    const pipe = shorts.pipeline.el;
+    pipe.replaceChildren();
+    const pTitle = document.createElement("div");
+    pTitle.className = "shorts-title";
+    pTitle.textContent = "短影音流水線";
+    const ol = document.createElement("ol");
+    ol.className = "pipe-steps";
+    PIPELINE_STEPS.forEach((s) => {
+      const li = document.createElement("li");
+      if (s.id === next.current_step) li.className = "is-current";
+      const name = document.createElement("span");
+      name.className = "pipe-name";
+      name.textContent = s.label;
+      li.append(name);
+      if (s.id === next.current_step) {
+        const now = document.createElement("span");
+        now.className = "pipe-now";
+        now.textContent = "進行中";
+        li.append(now);
+      }
+      ol.append(li);
+    });
+    pipe.append(pTitle, ol);
+
+    const sc = shorts.screenCard.el;
+    sc.replaceChildren();
+    const sTitle = document.createElement("div");
+    sTitle.className = "shorts-title";
+    sTitle.textContent = "今日短影音";
+    const vName = document.createElement("p");
+    vName.className = "screen-video-name";
+    vName.textContent = next.video.title;
+    const stamp = document.createElement("p");
+    stamp.className = "screen-stamp";
+    if (!next.video.previewed) {
+      stamp.textContent = "等總裁看過";
+    } else if (!next.video.posted) {
+      stamp.classList.add("is-ok");
+      stamp.textContent = "總裁已看過";
+    } else {
+      stamp.classList.add("is-ok");
+      stamp.textContent = "今日已發出";
+    }
+    sc.append(sTitle, vName, stamp);
+
+    const cal = shorts.calendarCard.el;
+    cal.replaceChildren();
+    const cTitle = document.createElement("div");
+    cTitle.className = "shorts-title";
+    cTitle.textContent = "一天一支";
+    const date = document.createElement("p");
+    date.className = "cal-date";
+    date.textContent = twDateParts(next.date).label;
+    const marks = document.createElement("ul");
+    marks.className = "cal-marks";
+    [
+      ["總裁看過", next.video.previewed, "已看過", "還沒看"],
+      ["已經發出", next.video.posted, "已發出", "還沒發"],
+    ].forEach(([label, yes, yWord, nWord]) => {
+      const li = document.createElement("li");
+      const k = document.createElement("span");
+      k.textContent = label;
+      const v = document.createElement("span");
+      v.className = "cal-flag " + (yes ? "is-yes" : "is-no");
+      v.textContent = yes ? yWord : nWord;
+      li.append(k, v);
+      marks.append(li);
+    });
+    cal.append(cTitle, date, marks);
+
+    const tray = shorts.trayCard.el;
+    tray.replaceChildren();
+    const tTitle = document.createElement("div");
+    tTitle.className = "shorts-title";
+    tTitle.textContent = "待總裁審核";
+    tray.append(tTitle);
+    if (next.pending_review.length) {
+      const ul = document.createElement("ul");
+      ul.className = "tray-items";
+      next.pending_review.forEach((it) => {
+        const li = document.createElement("li");
+        li.textContent = it.title;
+        ul.append(li);
+      });
+      tray.append(ul);
+    } else {
+      const empty = document.createElement("p");
+      empty.className = "tray-empty";
+      empty.textContent = "目前沒有待審核";
+      tray.append(empty);
+    }
+    renderTrayCards(next.pending_review);
+    if (shorts.pipeTex) {
+      drawPipelineTex(shorts.pipeTex.ctx, shorts.pipeTex.canvas.width, shorts.pipeTex.canvas.height, next);
+      shorts.pipeTex.tex.needsUpdate = true;
+    }
+    if (shorts.screenTex) {
+      drawScreenTex(shorts.screenTex.ctx, shorts.screenTex.canvas.width, shorts.screenTex.canvas.height, next);
+      shorts.screenTex.tex.needsUpdate = true;
+    }
+    if (shorts.calTex) {
+      drawCalTex(shorts.calTex.ctx, shorts.calTex.canvas.width, shorts.calTex.canvas.height, next);
+      shorts.calTex.tex.needsUpdate = true;
+    }
+  }
+
+  setShortsState(defaultShortsState());
+
   function bow(color) {
     const g = new THREE.Group();
     const m = mat(color);
@@ -1555,6 +1958,17 @@ export function createTown(canvas) {
     shanshan: [[6.95, 0.83], [5.5, 0.2], [4.0, -1.5], [3.0, -3.3], [2.2, -4.55], [1.6, -4.95]],
     wenwen: [[6.95, -1.77], [5.3, -2.15], [3.6, -3.4], [2.4, -4.5], [1.6, -4.95]],
   };
+
+  // 剪剪→閃閃、閃閃→文文的交接路線（走中間走道與右走道，繞過桌子，不穿過家具）
+  const HANDOFF = {
+    jianjian: {
+      shanshan: [[-6.95, 0.83], [-5.35, 0.15], [-5.35, 2.35], [0, 2.45], [4.15, 2.35], [6.95, 2.25]],
+    },
+    shanshan: {
+      wenwen: [[6.95, 0.83], [5.65, 0.15], [5.65, -1.25]],
+    },
+  };
+
   // a＝原圖（只去背）、b＝只改嘴巴的那一張；說話時 a/b 交替。
   // 聽語秘書、豆花的原圖本來就是張嘴笑，所以 b 是閉嘴版，平常顯示原圖。
   const CHAR_ART = {
@@ -1736,9 +2150,22 @@ export function createTown(canvas) {
     actor.visitLeft = 0;
     // 被總裁叫過去時走的路（繞開桌子），最後站在總裁桌前的左前方或右前方（不會擋到總裁）
     actor.walkPath = (WALK[meta.id] || []).map(([x, z]) => new THREE.Vector3(x, 0, z));
+
+    actor.handoffPaths = {};
+    const hops = HANDOFF[meta.id] || {};
+    for (const [to, pts] of Object.entries(hops)) {
+      actor.handoffPaths[to] = pts.map(([x, z]) => new THREE.Vector3(x, 0, z));
+    }
     actor.group.userData.pick = meta.id;
     pickables.push(actor.group);
     actors[meta.id] = actor;
+  }
+
+  if (houses.wenwen?.userData.reviewTray) {
+    const v = new THREE.Vector3();
+    houses.wenwen.userData.reviewTray.getWorldPosition(v);
+    shorts.trayCard.obj.position.set(v.x, v.y + 0.36, v.z + 0.06);
+    scene.add(shorts.trayCard.obj);
   }
 
   // ---------- 總裁本人（2026-11-27 核准概念圖：金色長捲髮、薰衣草紫洋裝、珍珠項鍊、拿筆簽文件） ----------
@@ -1905,6 +2332,13 @@ export function createTown(canvas) {
     updateWalls();
     const fabao = houses.fabao;
     if (fabao?.userData.scales) fabao.userData.scales.rotation.z = Math.sin(t * 0.8) * 0.08;
+    // 遠看時隱藏牆上螢幕與日曆的浮動字卡，避免和流水線看板疊在一起；靠近就能看到。
+    if (shorts.screenCard && shorts.calendarCard) {
+      const wall = new THREE.Vector3(1.5, 2.25, ROOM.z0 + 0.2);
+      const far = camera.position.distanceTo(wall) > 14;
+      shorts.screenCard.obj.visible = !far;
+      shorts.calendarCard.obj.visible = !far;
+    }
     lastT = t;
     updateStandees(t);
   }
@@ -1934,5 +2368,8 @@ export function createTown(canvas) {
     president,
     presidentTalk,
     setPresidentListening,
+    setShortsState,
+    shorts,
   };
 }
+

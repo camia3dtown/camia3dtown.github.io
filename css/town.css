@@ -814,3 +814,160 @@ html, body { background: #fbe3e8; }
   #browser-panel:not(.is-collapsed) { max-height: min(32vh, 280px); }
   .live-panel h2 { font-size: 16px; }
 }
+
+/* ---------- 短影音流水線、今日螢幕、一天一支、待審核盒（2026-12-02） ---------- */
+.board-anchor > .shorts-board {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+.shorts-board {
+  background: rgba(255, 250, 246, 0.97);
+  border: 3px solid #f3c9c0;
+  border-radius: 16px;
+  box-shadow: 0 3px 0 #f0c6d2, var(--shadow);
+  color: #5a3a3a;
+  padding: 7px 9px 8px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.shorts-title {
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  margin: 0 0 6px;
+  color: #6a3a44;
+}
+.pipeline-board { width: 268px; max-width: 78vw; }
+.pipe-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0;
+}
+.pipe-steps li {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 5px 3px 6px;
+  border-radius: 11px;
+  background: #fff3ea;
+  border: 2px solid #efd2c4;
+  text-align: center;
+  position: relative;
+}
+.pipe-steps li + li { margin-left: 16px; }
+.pipe-steps li + li::before {
+  content: "→";
+  position: absolute;
+  left: -15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #e8b0a4;
+  font-weight: 800;
+  font-size: 13px;
+}
+.pipe-steps li.is-current {
+  background: #f6b6cb;
+  border-color: #e88aa8;
+}
+.pipe-name { font-size: 12px; font-weight: 800; color: #6a3a44; }
+.pipe-now {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #8a3a52;
+  margin-top: 1px;
+}
+.wall-screen-card { width: 148px; max-width: 42vw; border-color: #f4b496; }
+.screen-video-name {
+  margin: 0 0 5px;
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.screen-stamp {
+  margin: 0;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: #fbe3a8;
+  color: #6a4a14;
+  border: 2px solid #e7b84a;
+}
+.screen-stamp.is-ok {
+  background: #dff3dc;
+  color: #3f7a3d;
+  border-color: #9fd39a;
+}
+.day-cal-card { width: 148px; max-width: 42vw; border-color: #b7b6e6; }
+.cal-date {
+  margin: 0 0 5px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: #3f3a6a;
+}
+.cal-marks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cal-marks li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1.5px solid #dddcf6;
+}
+.cal-marks .cal-flag { font-weight: 800; }
+.cal-marks .cal-flag.is-yes { color: #3f7a3d; }
+.cal-marks .cal-flag.is-no { color: #8a6312; }
+.review-tray-tag { width: 132px; max-width: 40vw; border-color: #b7b6e6; padding: 5px 7px 6px; }
+.review-tray-tag .shorts-title { margin-bottom: 3px; font-size: 12px; }
+.tray-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.tray-items li {
+  font-size: 11px;
+  padding: 2px 4px;
+  border-radius: 7px;
+  background: #fff;
+  border: 1.5px dashed #c5c3e8;
+  overflow-wrap: anywhere;
+}
+.tray-empty { margin: 0; font-size: 11px; text-align: center; color: #7a6a80; }
+@media (max-width: 720px) {
+  .pipeline-board { width: min(268px, 86vw); padding: 5px 6px 6px; }
+  .shorts-title { font-size: 12px; margin-bottom: 4px; }
+  .pipe-name { font-size: 11px; }
+  .pipe-now { font-size: 9px; }
+  .pipe-steps li { padding: 4px 2px 5px; }
+  .pipe-steps li + li { margin-left: 13px; }
+  .pipe-steps li + li::before { left: -13px; font-size: 11px; }
+  .wall-screen-card, .day-cal-card { width: min(132px, 40vw); padding: 5px 6px 6px; }
+  .screen-video-name, .screen-stamp { font-size: 11px; }
+  .cal-date { font-size: 13px; }
+  .cal-marks li { font-size: 10.5px; }
+  .review-tray-tag { width: min(120px, 38vw); }
+}

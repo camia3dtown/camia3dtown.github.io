@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { createTown, CHARACTERS } from "./world.js?v=20261202p";
-import { createAudio } from "./audio.js?v=20261202p";
+import { createTown, CHARACTERS } from "./world.js?v=20261202q";
+import { createAudio } from "./audio.js?v=20261202q";
 
 const STATUS_LABEL = { ok: "順利", stuck: "卡住", overdue: "逾期" };
 const NAME_RULES = [
@@ -525,8 +525,17 @@ function beginRoute(actor, route, mode) {
 // 呼叫：夥伴從座位站起來（換全身原圖）→ 繞過桌子走到總裁桌前 → 說話 → 幾秒後（或被請回）走回座位坐下。
 // 總裁本人不動。立牌是原圖，不變形：走路只有小跳步、左右輕晃和影子。
 const VISIT_SECONDS = 7;
+function clearHandoff(actor) {
+  if (!actor) return;
+  actor.handoff = false;
+  actor.handoffTarget = null;
+  actor.handoffPath = null;
+}
+
 function summon(id, text) {
   const actor = actors[id] || actors.grok;
+  const wasHandoff = !!actor.handoff;
+  clearHandoff(actor);
   for (const other of Object.values(actors)) {
     if (other !== actor && (other.mode === "rise" || other.mode === "to" || other.mode === "visit")) dismiss(other.id);
   }
@@ -535,6 +544,14 @@ function summon(id, text) {
   talk(actor, 3);
   if (actor.mode === "visit") {
     actor.visitLeft = VISIT_SECONDS;
+    return;
+  }
+  if ((actor.mode === "rise" || actor.mode === "to") && !wasHandoff) return;
+  if (wasHandoff && (actor.mode === "to" || actor.mode === "visit" || actor.mode === "back")) {
+    const pos = actor.group.position.clone().setY(0);
+    const dest = actor.walkPath[actor.walkPath.length - 1].clone();
+    beginRoute(actor, [pos, dest], "to");
+    actor.standing = true;
     return;
   }
   if (actor.mode === "rise" || actor.mode === "to") return;
@@ -975,7 +992,7 @@ function updateActors(dt, t) {
         actor.stepT = 0;
         if (actor.mode === "to") {
           actor.mode = "visit";
-          actor.visitLeft = VISIT_SECONDS;
+          actor.visitLeft = actor.handoff ? HANDOFF_VISIT : VISIT_SECONDS;
           talk(actor, 3);
           if (openId === actor.id) fillCard(actor.id);
         } else {
@@ -984,7 +1001,10 @@ function updateActors(dt, t) {
       }
     } else if (actor.mode === "visit") {
       actor.visitLeft -= dt;
-      if (actor.visitLeft <= 0) dismiss(actor.id);
+      if (actor.visitLeft <= 0) {
+        if (actor.handoff) finishHandoffVisit(actor);
+        else dismiss(actor.id);
+      }
     } else if (actor.mode === "sit") {
       actor.walking = false;
       actor.rise = Math.max(0, actor.rise - dt / 0.45);
@@ -993,12 +1013,89 @@ function updateActors(dt, t) {
         actor.standing = false;
         actor.group.position.x = actor.home.x;
         actor.group.position.z = actor.home.z;
+        clearHandoff(actor);
         hideBubble(actor);
         if (openId === actor.id) fillCard(actor.id);
       }
     }
   }
   updateGuests(dt, t);
+}
+
+
+const HANDOFF_NEXT = { jianjian: "shanshan", shanshan: "wenwen" };
+const HANDOFF_LINES = {
+  jianjian: { say: "粗剪好了，交給你！", hear: "收到，我來加動態！" },
+  shanshan: { say: "動態好了，交給你！", hear: "收到，我來寫文案！" },
+};
+const HANDOFF_VISIT = 3.6;
+const HANDOFF_CYCLE = ["jianjian", "shanshan"];
+let handoffAuto = true;
+let handoffCool = 12;
+let handoffTurn = 0;
+let handoffStarted = false;
+
+function officeBusy() {
+  return Object.values(actors).some((a) => a.mode && a.mode !== "idle");
+}
+
+function finishHandoffVisit(actor) {
+  hideBubble(actor);
+  const target = actors[actor.handoffTarget];
+  if (target) hideBubble(target);
+  const pos = actor.group.position.clone().setY(0);
+  const path = actor.handoffPath || [];
+  const back = [pos];
+  for (let i = path.length - 1; i >= 0; i--) back.push(path[i].clone());
+  back.push(actor.home.clone());
+  beginRoute(actor, back, "back");
+}
+
+function startHandoff(fromId) {
+  const from = actors[fromId];
+  const toId = HANDOFF_NEXT[fromId];
+  const to = actors[toId];
+  if (!from || !to) return false;
+  if (from.mode !== "idle" || to.mode !== "idle") return false;
+  if (Object.values(actors).some((a) => a !== from && a !== to && a.mode !== "idle")) return false;
+  const path = (from.handoffPaths && from.handoffPaths[toId]) || [];
+  if (path.length < 2) return false;
+  const lines = HANDOFF_LINES[fromId] || { say: "做好了，交給你！", hear: "收到！" };
+  from.handoff = true;
+  from.handoffTarget = toId;
+  from.handoffPath = path.map((v) => v.clone());
+  from.standing = true;
+  from.rise = 0;
+  beginRoute(from, from.handoffPath.map((v) => v.clone()), "rise");
+  showBubble(from, lines.say);
+  talk(from, 3);
+  from._handoffHear = lines.hear;
+  return true;
+}
+
+function updateHandoff(dt) {
+  for (const actor of Object.values(actors)) {
+    if (actor.handoff && actor.mode === "visit" && actor._handoffHear && actor.visitLeft > HANDOFF_VISIT - 0.2) {
+      const to = actors[actor.handoffTarget];
+      if (to) {
+        showBubble(to, actor._handoffHear);
+        talk(to, 3);
+      }
+      actor._handoffHear = null;
+    }
+  }
+  if (!handoffStarted || !handoffAuto) return;
+  if (officeBusy()) return;
+  handoffCool -= dt;
+  if (handoffCool <= 0) {
+    const id = HANDOFF_CYCLE[handoffTurn % HANDOFF_CYCLE.length];
+    if (startHandoff(id)) {
+      handoffTurn += 1;
+      handoffCool = 16;
+    } else {
+      handoffCool = 4;
+    }
+  }
 }
 
 const raycaster = new THREE.Raycaster();
@@ -1205,6 +1302,8 @@ ui.startBtn.addEventListener("click", async () => {
   ui.startBtn.disabled = false;
   showNotesIfAny();
   startGuests();
+  handoffStarted = true;
+  handoffCool = 10;
 });
 
 syncSettings();
@@ -1217,6 +1316,7 @@ function loop(now) {
   const t = now / 1000;
   town.controls.update();
   updateActors(dt, t);
+  updateHandoff(dt);
   town.updateDecor(t);
   town.renderer.render(town.scene, town.camera);
   town.labelLayer.render(town.scene, town.camera);
@@ -1251,6 +1351,11 @@ window.CAMIA = {
   talking: (id) => !!actors[id]?.talking,
   call: (id) => callPartner(id),
   dismiss: (id) => dismiss(id),
+  handoff: (fromId) => startHandoff(fromId || "jianjian"),
+  setHandoffAuto: (on) => {
+    handoffAuto = !!on;
+  },
+  shorts: () => town.shorts?.state || null,
   // 示範：依序呼叫各位夥伴，每位在總裁桌前停幾秒再回去
   async demoSummon(gapMs = 9000) {
     for (const c of CHARACTERS) {
@@ -1536,9 +1641,14 @@ async function loadLiveJson(file) {
   return res.json();
 }
 
+function applyShorts(data) {
+  if (town.setShortsState) town.setShortsState(data);
+}
+
 function loadLiveBoards() {
   loadLiveJson("skills_progress.json").then(renderSkills).catch(() => showLiveLoading(ui.skillsBody));
   loadLiveJson("browser_task.json").then(renderBrowser).catch(() => showLiveLoading(ui.browserBody));
+  loadLiveJson("shorts_today.json").then(applyShorts).catch(() => {});
 }
 
 const refreshMs = Number(config.refreshMs) || 60000;
