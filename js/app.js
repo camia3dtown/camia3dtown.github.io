@@ -1153,7 +1153,7 @@ if (!speechOk) {
   ui.mic.hidden = true;
   ui.useText.hidden = true;
   revealText();
-  ui.speechNote.textContent = "這台裝置沒有語音辨識，改用文字告訴小鎮。";
+  ui.speechNote.textContent = "這台裝置沒有語音辨識，改用文字告訴辦公室。";
 } else {
   ui.useText.hidden = false;
   ui.useText.addEventListener("click", () => {
@@ -1194,7 +1194,7 @@ ui.startBtn.addEventListener("click", async () => {
   try {
     await audio.unlock();
   } catch {
-    showToast("聲音沒有準備好，小鎮仍可參觀。");
+    showToast("聲音沒有準備好，辦公室仍可參觀。");
   }
   ui.overlay.hidden = true;
   ui.hud.hidden = false;
