@@ -35,7 +35,9 @@ const PRESIDENT = { x: 0, z: -6.6 };
 // 總裁本人的立體人偶：2026-11-27 總裁要求先藏起來（等 2D 新設計核准），椅子保持空著。程式保留，改成 true 就會出現。
 const SHOW_PRESIDENT_FIGURE = false;
 const DOOR = { x: -10.5, z: -6.2 };
-const SOFA = { x: -9.55, z: -1.7 };
+// 2026-12-02：舊位在左牆中段（x=-9.55, z=-1.7），茶几與訪客走線貼著鐵算盤櫃子，從預設鏡頭也挡住左側男生座位。
+// 改放到左前方空角、靠前牆面向辦公室（長邊沿前牆），預設鏡頭看得到、又不擋剪剪桌子、地毯走道與剪剪→閃閃→文文交接路線。
+const SOFA = { x: -8.05, z: 4.18, rot: Math.PI };
 
 export function createTown(canvas) {
   const scene = new THREE.Scene();
@@ -373,26 +375,79 @@ export function createTown(canvas) {
     return g;
   }
   function sofa(color, seats = 2) {
+    // 軟呼呼的粉彩沙發：分開的圓潤坐墊與靠墊、滾圓扶手、小圓腳
     const g = new THREE.Group();
-    const w = 0.9 * seats + 0.5;
-    const base = mesh(rbox(w, 0.36, 1.0, 0.12), mat(0xfff0e4));
+    const pitch = 0.78;
+    const w = pitch * seats + 0.42;
+    for (const [fx, fz] of [[-w / 2 + 0.16, 0.3], [w / 2 - 0.16, 0.3], [-w / 2 + 0.16, -0.26], [w / 2 - 0.16, -0.26]]) {
+      const foot = mesh(new THREE.SphereGeometry(0.07, 10, 8), mat(0xe8c070), false);
+      foot.scale.y = 0.65;
+      foot.position.set(fx, 0.055, fz);
+      g.add(foot);
+    }
+    const base = mesh(rbox(w, 0.2, 0.88, 0.1), mat(0xfff6ea));
     base.position.y = 0.2;
     g.add(base);
     for (let i = 0; i < seats; i++) {
-      const cush = mesh(rbox(0.86, 0.16, 0.8, 0.08), mat(color));
-      cush.position.set(-((seats - 1) * 0.9) / 2 + i * 0.9, 0.44, 0.06);
+      const x = -((seats - 1) * pitch) / 2 + i * pitch;
+      const cush = mesh(rbox(0.68, 0.2, 0.7, 0.1), mat(color));
+      cush.position.set(x, 0.36, 0.05);
       g.add(cush);
+      const btn = mesh(new THREE.SphereGeometry(0.032, 8, 6), mat(0xfff4ea), false);
+      btn.position.set(x, 0.47, 0.08);
+      g.add(btn);
+      const bk = mesh(rbox(0.66, 0.52, 0.22, 0.11), mat(color));
+      bk.position.set(x, 0.62, -0.3);
+      bk.rotation.x = -0.2;
+      g.add(bk);
     }
-    const back = mesh(rbox(w, 0.7, 0.3, 0.14), mat(0xfff0e4));
-    back.position.set(0, 0.62, -0.38);
+    const back = mesh(rbox(w, 0.46, 0.16, 0.08), mat(0xfff6ea));
+    back.position.set(0, 0.5, -0.4);
     g.add(back);
     for (const sx of [-1, 1]) {
-      const arm = mesh(rbox(0.28, 0.56, 1.0, 0.12), mat(0xfff0e4));
-      arm.position.set(sx * (w / 2 - 0.1), 0.4, 0);
+      const arm = mesh(rbox(0.2, 0.36, 0.82, 0.1), mat(0xfff6ea));
+      arm.position.set(sx * (w / 2 - 0.07), 0.38, 0);
+      g.add(arm);
+      const bolster = mesh(new THREE.SphereGeometry(0.125, 12, 10), mat(0xfde0ea));
+      bolster.scale.set(0.85, 0.7, 1.65);
+      bolster.position.set(sx * (w / 2 - 0.09), 0.56, 0.02);
+      g.add(bolster);
+    }
+    [[0xfbd0dc, -0.28, 0.08], [0xc9b3ec, 0.24, -0.12], [0xf8dc8a, 0.02, 0.16]].forEach(([col, x, rz], i) => {
+      if (i >= seats + 1) return;
+      const pillow = mesh(rbox(0.28, 0.26, 0.12, 0.08), mat(col), false);
+      pillow.position.set(x, 0.64, -0.16);
+      pillow.rotation.z = rz;
+      g.add(pillow);
+    });
+    g.userData.seatPitch = pitch;
+    g.userData.seatCount = seats;
+    return g;
+  }
+
+  function armchair(color) {
+    const g = new THREE.Group();
+    for (const [fx, fz] of [[-0.22, 0.22], [0.22, 0.22], [-0.22, -0.2], [0.22, -0.2]]) {
+      const foot = mesh(new THREE.SphereGeometry(0.06, 8, 6), mat(0xe8c070), false);
+      foot.scale.y = 0.65;
+      foot.position.set(fx, 0.05, fz);
+      g.add(foot);
+    }
+    const base = mesh(rbox(0.62, 0.2, 0.62, 0.1), mat(0xfff6ea));
+    base.position.y = 0.2;
+    const cush = mesh(rbox(0.5, 0.18, 0.5, 0.1), mat(color));
+    cush.position.set(0, 0.35, 0.04);
+    const bk = mesh(rbox(0.52, 0.5, 0.2, 0.11), mat(color));
+    bk.position.set(0, 0.6, -0.22);
+    bk.rotation.x = -0.18;
+    g.add(base, cush, bk);
+    for (const sx of [-1, 1]) {
+      const arm = mesh(rbox(0.14, 0.3, 0.54, 0.08), mat(0xfff6ea));
+      arm.position.set(sx * 0.28, 0.36, 0);
       g.add(arm);
     }
-    const pillow = mesh(rbox(0.4, 0.38, 0.14, 0.12), mat(0xfbd0dc));
-    pillow.position.set(-w / 2 + 0.45, 0.66, -0.18);
+    const pillow = mesh(rbox(0.22, 0.2, 0.1, 0.07), mat(0xa8dcc6), false);
+    pillow.position.set(0.05, 0.6, -0.08);
     pillow.rotation.z = 0.2;
     g.add(pillow);
     return g;
@@ -974,24 +1029,37 @@ export function createTown(canvas) {
     scene.add(sign);
   }
 
-  // ---------- 沙發角（訪客坐這裡） ----------
+  // ---------- 沙發角（訪客坐這裡；2026-12-02 搬到左前方空角並換成軟墊造型） ----------
   const sofaG = new THREE.Group();
-  const sofaMain = sofa(0xf6b6c8, 3);
+  const nookRug = mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.025, 24), mat(0xfde0ea), false);
+  nookRug.position.y = 0.013;
+  nookRug.position.z = 0.4;
+  sofaG.add(nookRug);
+  const sofaMain = sofa(0xf6b6c8, 2);
   sofaG.add(sofaMain);
+  const armChair = armchair(0xc9b3ec);
+  armChair.position.set(0.92, 0, 1.02);
+  armChair.rotation.y = -0.85;
+  sofaG.add(armChair);
   const table = new THREE.Group();
-  const tTop = mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 20), mat(0xfff4e8));
-  tTop.position.y = 0.38;
-  const tLeg = mesh(new THREE.CylinderGeometry(0.1, 0.18, 0.36, 12), mat(0xf6cdd6));
-  tLeg.position.y = 0.18;
-  const tea = mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.1, 10), mat(0xa9cdf0));
-  tea.position.set(0.15, 0.47, 0.05);
-  const tea2 = mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.1, 10), mat(0xf8dc8a));
-  tea2.position.set(-0.18, 0.47, -0.08);
-  table.add(tTop, tLeg, tea, tea2);
-  table.position.set(0, 0, 1.25);
+  const tTop = mesh(new THREE.CylinderGeometry(0.38, 0.4, 0.06, 24), mat(0xfff6ea));
+  tTop.position.y = 0.36;
+  const tLeg = mesh(new THREE.CylinderGeometry(0.07, 0.14, 0.32, 12), mat(0xf6cdd6));
+  tLeg.position.y = 0.16;
+  const tea = mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.08, 12), mat(0xa9cdf0));
+  tea.position.set(0.12, 0.44, 0.06);
+  const tea2 = mesh(new THREE.CylinderGeometry(0.05, 0.045, 0.08, 12), mat(0xf8dc8a));
+  tea2.position.set(-0.1, 0.44, -0.05);
+  const vase = mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.1, 12), mat(0xfde0ea), false);
+  vase.position.set(0.02, 0.45, 0.12);
+  table.add(tTop, tLeg, tea, tea2, vase);
+  const bud = mesh(new THREE.SphereGeometry(0.04, 8, 6), mat(0xf6a9bd), false);
+  bud.position.set(0.02, 0.54, 0.12);
+  table.add(bud);
+  table.position.set(0.08, 0, 0.92);
   sofaG.add(table);
   sofaG.position.set(SOFA.x, 0, SOFA.z);
-  sofaG.rotation.y = Math.PI / 2;
+  sofaG.rotation.y = SOFA.rot;
   sofaG.userData.pick = "sofa";
   scene.add(sofaG);
   pickables.push(sofaG);
@@ -1000,20 +1068,32 @@ export function createTown(canvas) {
   sofaAnchor.className = "board-anchor";
   const sofaBoard = document.createElement("div");
   sofaBoard.className = "sofa-board";
-  sofaBoard.innerHTML = '<div class="sofa-head">🛋️ 訪客沙發（門口在左後方）</div><div class="sofa-body">今天還沒有訪客。</div>';
+  sofaBoard.innerHTML = '<div class="sofa-head">🛋️ 訪客沙發</div><div class="sofa-body">今天還沒有訪客。</div>';
   sofaAnchor.appendChild(sofaBoard);
   const sofaLabel = new CSS2DObject(sofaAnchor);
-  sofaLabel.position.set(SOFA.x + 0.9, 2.0, SOFA.z - 1.5);
+  sofaLabel.position.set(SOFA.x + 0.15, 1.7, SOFA.z - 1.2);
   scene.add(sofaLabel);
-  const guestSeats = [0, -0.9, 0.9].map((lx) => ({
-    x: SOFA.x + 0.12,
-    z: SOFA.z - lx,
-    y: 0.17,
-    rot: Math.PI / 2,
-    approach: new THREE.Vector3(SOFA.x + 0.75, 0, SOFA.z - lx),
-  }));
+  // 雙人沙發兩個座位＋一張單人椅。座標已把沙發角的旋轉算進去。
+  const worldFromLocal = (lx, lz) => {
+    const c = Math.cos(SOFA.rot), s = Math.sin(SOFA.rot);
+    return { x: SOFA.x + lx * c + lz * s, z: SOFA.z + -lx * s + lz * c };
+  };
+  const guestSeats = [
+    { local: [-0.39, 0.08], rot: SOFA.rot },
+    { local: [0.39, 0.08], rot: SOFA.rot },
+    { local: [0.92, 1.02], rot: SOFA.rot - 0.85 },
+  ].map((s) => {
+    const p = worldFromLocal(s.local[0], s.local[1]);
+    const approach = worldFromLocal(s.local[0] + (s.local[1] > 0.5 ? 0 : 0.15), s.local[1] + (s.local[1] > 0.5 ? 0.15 : 0.7));
+    return { x: p.x, z: p.z, y: 0.28, rot: s.rot, approach: new THREE.Vector3(approach.x, 0, approach.z) };
+  });
   const doorIn = new THREE.Vector3(ROOM.x0 + 0.35, 0, DOOR.z);
-  const guestPath = [new THREE.Vector3(ROOM.x0 + 1.6, 0, DOOR.z + 0.9), new THREE.Vector3(SOFA.x + 1.9, 0, SOFA.z - 1.6)];
+  // 貼著左牆走到左前角落，不經過鐵算盤／剪剪的桌子，也不走上圓形地毯
+  const guestPath = [
+    new THREE.Vector3(-9.5, 0, -5.4),
+    new THREE.Vector3(-9.5, 0, -1.4),
+    new THREE.Vector3(-9.5, 0, 2.4),
+  ];
 
   // ---------- 其他擺設 ----------
   {
@@ -2255,20 +2335,20 @@ export function createTown(canvas) {
   // ---------- 訪客小人（顏色由 tasks.json 決定） ----------
   function makeGuest(colorStr) {
     const c = new THREE.Color(colorStr || "#9fc8f0");
-    const light = c.clone().lerp(new THREE.Color(0xffffff), 0.45);
+    const light = c.clone().lerp(new THREE.Color(0xffffff), 0.5);
     const dark = c.clone().lerp(new THREE.Color(0x4a3a40), 0.35);
-    const hair = c.clone().lerp(new THREE.Color(0x5a4048), 0.25);
+    const hair = new THREE.Color(0x6b4a3a).lerp(c, 0.28);
     const actor = chibi({
       dress: c.getHex(),
-      shirt: c.getHex(),
+      shirt: 0xfff6ea,
       skirt: true,
       puffSleeves: light.getHex(),
       shoes: dark.getHex(),
       hair: (head) => {
-        hairVolume(head, hair.getHex(), { sy: 1.05, cy: 0.07 });
-        scallopBangs(head, hair.getHex(), { y: 0.15, z: 0.24, spread: 0.2, r: 0.078 });
-        const clip = flowerClip(0xfff8f0, light.getHex());
-        clip.position.set(-0.21, 0.17, 0.2);
+        hairVolume(head, hair.getHex(), { sy: 1.12, cy: 0.08 });
+        scallopBangs(head, hair.getHex(), { y: 0.16, z: 0.25, spread: 0.2, r: 0.08 });
+        const clip = flowerClip(0xf6a9bd, 0xfff6ea);
+        clip.position.set(-0.21, 0.18, 0.2);
         head.add(clip);
       },
     });
@@ -2276,7 +2356,7 @@ export function createTown(canvas) {
     actor.phase = Math.random() * Math.PI * 2;
     actor.moving = false;
     actor.sit = 0;
-    actor.seatY = 0.17;
+    actor.seatY = 0.28;
     scene.add(actor.group);
     pickables.push(actor.group);
     return actor;

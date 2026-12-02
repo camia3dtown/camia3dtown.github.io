@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { createTown, CHARACTERS } from "./world.js?v=20261202r";
-import { createAudio } from "./audio.js?v=20261202r";
+import { createTown, CHARACTERS } from "./world.js?v=20261202u";
+import { createAudio } from "./audio.js?v=20261202u";
 
 const STATUS_LABEL = { ok: "順利", stuck: "卡住", overdue: "逾期" };
 const NAME_RULES = [
