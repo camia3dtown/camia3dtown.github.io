@@ -5,6 +5,9 @@ const FILES = {
   fabao: "fabao_bell.wav",
   douhua: "douhua_marble.wav",
   tiesuan: "money_coin_drop_desk.wav",
+  jianjian: "jianjian_clapper.wav",
+  shanshan: "shanshan_sparkle.wav",
+  wenwen: "wenwen_page.wav",
   doorbell: "doorbell_dingdong.wav",
 };
 
@@ -43,7 +46,7 @@ export function createAudio() {
     await Promise.all(
       Object.entries(FILES).map(async ([key, file]) => {
         if (state.buffers[key]) return;
-        const res = await fetch(new URL("assets/sounds/" + file + "?v=20261128t", root));
+        const res = await fetch(new URL("assets/sounds/" + file + "?v=20261202p", root));
         if (!res.ok) throw new Error("無法讀取音效 " + file);
         const arr = await res.arrayBuffer();
         state.buffers[key] = await state.ctx.decodeAudioData(arr.slice(0));

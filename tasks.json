@@ -71,6 +71,42 @@
       "text": "對帳小幫手",
       "progress": 30,
       "status": "ok"
+    },
+    {
+      "character": "jianjian",
+      "text": "今天這支短影音先粗剪好，等閃閃加動態字",
+      "progress": 55,
+      "status": "ok"
+    },
+    {
+      "character": "jianjian",
+      "text": "片尾只放現在有在賣的通路，先核對一遍",
+      "progress": 30,
+      "status": "ok"
+    },
+    {
+      "character": "shanshan",
+      "text": "開頭鉤子與動態字幕草稿，等粗剪過來再套",
+      "progress": 40,
+      "status": "ok"
+    },
+    {
+      "character": "shanshan",
+      "text": "片尾 QR 要先解碼核對過才能放上去",
+      "progress": 20,
+      "status": "stuck"
+    },
+    {
+      "character": "wenwen",
+      "text": "寫好中英雙語文案，先給總裁看過再發",
+      "progress": 45,
+      "status": "ok"
+    },
+    {
+      "character": "wenwen",
+      "text": "檢查標籤沒有地名或個資",
+      "progress": 80,
+      "status": "ok"
     }
   ],
   "notifications": [
@@ -81,6 +117,10 @@
     {
       "character": "grok",
       "text": "週會資料快準備好了，總裁有空時可以先看一下重點。"
+    },
+    {
+      "character": "wenwen",
+      "text": "文文：今天的文案草稿好了，等總裁看過批准再發。"
     }
   ],
   "visitors": [

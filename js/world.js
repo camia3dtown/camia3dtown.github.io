@@ -10,6 +10,9 @@ export const CHARACTERS = [
   { id: "fabao", name: "法寶", sign: "法律整理" },
   { id: "douhua", name: "豆花", sign: "甜點支援" },
   { id: "tiesuan", name: "鐵算盤", sign: "金流紀錄" },
+  { id: "jianjian", name: "剪剪", sign: "剪片師" },
+  { id: "shanshan", name: "閃閃", sign: "動態字幕／開頭鉤子" },
+  { id: "wenwen", name: "文文", sign: "社群文案與排程" },
 ];
 
 // 桌子位置：後排聽語、法寶；前排豆花、鐵算盤、執行長；總裁最大桌在最後面中間。
@@ -20,6 +23,10 @@ const LAYOUT = {
   // 2026-11-28：豆花、鐵算盤從邊邊往內收，左右對稱的前排
   douhua: { x: -3.6, z: 1.4, side: -1, color: 0xf8dc8a, trim: 0xfff0c4 },
   tiesuan: { x: 3.6, z: 1.4, side: 1, color: 0xa8dcc6, trim: 0xd8f2e6 },
+  // 2026-12-02：三位新夥伴安排在左右兩側，中間走道保持暢通，方便走到總裁桌前
+  jianjian: { x: -6.95, z: 1.45, side: -1, color: 0xf4b496, trim: 0xffd8c8 },
+  shanshan: { x: 6.95, z: 1.45, side: 1, color: 0xefc56e, trim: 0xffe9b8 },
+  wenwen: { x: 6.95, z: -1.15, side: 1, color: 0xb7b6e6, trim: 0xdddcf6 },
   // 執行長：2026-11-28 再搬到圓形地毯正中間（地毯中心 0, -0.2），面向前方
   grok: { x: 0, z: -0.2, side: 1, color: 0xf6b6cb, trim: 0xfde0ea, board: [-0.55, 1.8], shelfDZ: 0 },
 };
@@ -603,6 +610,124 @@ export function createTown(canvas) {
         g.add(coin);
       }
     },
+    jianjian(g, h) {
+      // 剪輯螢幕（彩色時間軸色塊，沒有文字）
+      const mon = new THREE.Group();
+      const screen = mesh(rbox(0.58, 0.38, 0.05, 0.04), mat(0xf4b496));
+      screen.position.y = 0.36;
+      const glow = mesh(new THREE.PlaneGeometry(0.5, 0.3), mat(0xffe8dc), false);
+      glow.position.set(0, 0.36, -0.028);
+      glow.rotation.y = Math.PI;
+      const neck = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.14, 8), mat(0xf4b496));
+      neck.position.y = 0.1;
+      const foot = mesh(rbox(0.24, 0.03, 0.15, 0.015), mat(0xf4b496));
+      foot.position.y = 0.015;
+      mon.add(screen, glow, neck, foot);
+      // 時間軸色塊
+      [0xf6a9bd, 0xa9cdf0, 0xf8dc8a, 0xa8dcc6].forEach((c, i) => {
+        const bar = mesh(rbox(0.16 + (i % 2) * 0.06, 0.03, 0.03, 0.008), mat(c), false);
+        bar.position.set(-0.12 + i * 0.08, 0.28, 0.03);
+        mon.add(bar);
+      });
+      mon.position.set(0.55, h, -0.12);
+      mon.rotation.y = Math.PI + 0.4;
+      g.add(mon);
+      // 場記板
+      const clap = new THREE.Group();
+      const board = mesh(rbox(0.28, 0.2, 0.04, 0.02), mat(0xc4894a));
+      const bar = mesh(rbox(0.28, 0.05, 0.04, 0.02), mat(0xfff4ea));
+      bar.position.set(0, 0.14, 0);
+      bar.rotation.z = -0.35;
+      clap.add(board, bar);
+      [0xf6a9bd, 0xa9cdf0, 0xf8dc8a, 0xa8dcc6].forEach((c, i) => {
+        const stripe = mesh(rbox(0.05, 0.035, 0.02, 0.006), mat(c), false);
+        stripe.position.set(-0.09 + i * 0.06, 0.14, 0.02);
+        stripe.rotation.z = -0.35;
+        clap.add(stripe);
+      });
+      clap.position.set(-0.45, h + 0.12, 0.12);
+      g.add(clap);
+      // 耳麥
+      const hs = new THREE.Group();
+      const band = mesh(new THREE.TorusGeometry(0.09, 0.014, 8, 16, Math.PI), mat(0xf4b496));
+      hs.add(band);
+      for (const sx of [-1, 1]) {
+        const cup = mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.035, 12), mat(0xfff4ea));
+        cup.rotation.z = Math.PI / 2;
+        cup.position.set(sx * 0.09, 0, 0);
+        hs.add(cup);
+      }
+      hs.position.set(-0.15, h + 0.06, 0.18);
+      hs.rotation.set(-1.2, 0.2, 0);
+      g.add(hs);
+    },
+    shanshan(g, h) {
+      // 繪圖平板（抽象色塊，沒有文字）
+      const tab = new THREE.Group();
+      const body = mesh(rbox(0.38, 0.02, 0.5, 0.02), mat(0xd8d6ea));
+      const scr = mesh(rbox(0.32, 0.008, 0.42, 0.01), mat(0xfff6ea), false);
+      scr.position.y = 0.012;
+      tab.add(body, scr);
+      [[-0.06, -0.06, 0xf6a9bd], [0.05, -0.02, 0xa9cdf0], [0.0, 0.08, 0xf8dc8a], [-0.08, 0.06, 0xc9b3ec]].forEach(([x, z, c]) => {
+        const blob = mesh(new THREE.SphereGeometry(0.055, 10, 8), mat(c), false);
+        blob.scale.set(1.2, 0.25, 1);
+        blob.position.set(x, 0.022, z);
+        tab.add(blob);
+      });
+      tab.position.set(-0.15, h + 0.02, 0.02);
+      tab.rotation.y = 0.2;
+      g.add(tab);
+      const stylus = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 8), mat(0x7a8aa0));
+      stylus.rotation.z = Math.PI / 2;
+      stylus.rotation.y = 0.6;
+      stylus.position.set(0.28, h + 0.02, 0.16);
+      g.add(stylus);
+      // 小星星別針座
+      const star = mesh(new THREE.SphereGeometry(0.045, 8, 6), mat(0xf2c75c));
+      star.position.set(0.62, h + 0.04, -0.1);
+      g.add(star);
+      const mug = mesh(new THREE.CylinderGeometry(0.05, 0.048, 0.11, 12), mat(0xffe9b8));
+      mug.position.set(0.62, h + 0.06, 0.2);
+      g.add(mug);
+    },
+    wenwen(g, h) {
+      // 手帳與筆
+      const nb = new THREE.Group();
+      const cover = mesh(rbox(0.36, 0.025, 0.48, 0.015), mat(0xc5c3e8));
+      const page = mesh(rbox(0.32, 0.018, 0.44, 0.01), mat(0xfffaf3), false);
+      page.position.y = 0.02;
+      nb.add(cover, page);
+      for (let i = 0; i < 4; i++) {
+        const line = mesh(rbox(0.24, 0.004, 0.012, 0.002), mat(0xd0cce8), false);
+        line.position.set(0, 0.032, -0.12 + i * 0.08);
+        nb.add(line);
+      }
+      nb.position.set(-0.15, h + 0.02, 0.05);
+      g.add(nb);
+      const pen = mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 8), mat(0xb7b6e6));
+      pen.rotation.z = Math.PI / 2;
+      pen.rotation.y = 0.45;
+      pen.position.set(0.22, h + 0.025, 0.18);
+      g.add(pen);
+      // 關閉螢幕的小手機（沒有文字）
+      const phone = mesh(rbox(0.12, 0.02, 0.22, 0.015), mat(0xf4f0ea));
+      phone.position.set(0.58, h + 0.015, 0.08);
+      g.add(phone);
+      const scr = mesh(rbox(0.09, 0.006, 0.16, 0.006), mat(0x3a3a42), false);
+      scr.position.set(0.58, h + 0.028, 0.08);
+      g.add(scr);
+      // 小日曆磚（只有格子，沒有數字或文字）
+      const cal = mesh(rbox(0.22, 0.16, 0.06, 0.02), mat(0xdddcf6));
+      cal.position.set(0.55, h + 0.08, -0.18);
+      g.add(cal);
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const cell = mesh(rbox(0.04, 0.03, 0.01, 0.004), mat(0xfffaf3), false);
+          cell.position.set(0.49 + c * 0.05, h + 0.05 + r * 0.04, -0.15);
+          g.add(cell);
+        }
+      }
+    },
     grok(g, h) {
       const mon = new THREE.Group();
       const screen = mesh(rbox(0.62, 0.42, 0.05, 0.04), mat(0xf6b6cb));
@@ -934,7 +1059,7 @@ export function createTown(canvas) {
     plant(ROOM.x1 - 0.6, ROOM.z0 + 0.6, 1.2);
     plant(ROOM.x0 + 0.55, -3.9, 1.0, 0xa8dcc6);
     plant(ROOM.x0 + 0.55, 0.6, 1.0, 0xf8dc8a);
-    plant(ROOM.x1 - 0.6, -0.4, 1.1, 0xc9b3ec);
+    plant(ROOM.x1 - 0.6, -3.4, 1.1, 0xc9b3ec);
     plant(-2.5, 4.3, 1.1, 0xf8dc8a);
     plant(2.5, 4.3, 1.1);
     plant(ROOM.x1 - 0.6, 4.3, 1.0, 0xa9cdf0);
@@ -1426,6 +1551,9 @@ export function createTown(canvas) {
     douhua: [[-3.6, 0.78], [-2.6, 0.25], [-2.5, -2.4], [-2.4, -4.4], [-1.55, -4.95]],
     tiesuan: [[3.6, 0.78], [2.8, 0.2], [2.8, -2.4], [2.9, -4.35], [2.3, -4.8], [1.6, -4.95]],
     grok: [[0, -0.82], [-0.8, -1.25], [-1.05, -3.0], [-1.15, -5.0]], // 從地毯中間繞過椅子，走到總裁桌左前方，不擋右邊的玫瑰
+    jianjian: [[-6.95, 0.83], [-5.8, 0.15], [-4.6, -1.6], [-3.4, -3.3], [-2.3, -4.55], [-1.55, -4.95]],
+    shanshan: [[6.95, 0.83], [5.5, 0.2], [4.0, -1.5], [3.0, -3.3], [2.2, -4.55], [1.6, -4.95]],
+    wenwen: [[6.95, -1.77], [5.3, -2.15], [3.6, -3.4], [2.4, -4.5], [1.6, -4.95]],
   };
   // a＝原圖（只去背）、b＝只改嘴巴的那一張；說話時 a/b 交替。
   // 聽語秘書、豆花的原圖本來就是張嘴笑，所以 b 是閉嘴版，平常顯示原圖。
@@ -1436,12 +1564,15 @@ export function createTown(canvas) {
     fabao: { w: 447, h: 600, fh: 1019 },
     douhua: { w: 472, h: 601, fh: 1053 },
     tiesuan: { w: 477, h: 585, fh: 1024 },
+    jianjian: { w: 451, h: 633, fh: 1038 },
+    shanshan: { w: 456, h: 639, fh: 1045 },
+    wenwen: { w: 394, h: 624, fh: 1028 },
   };
   const PX = 0.002; // 每個像素在場景裡的大小（六個人同一比例）
   const texLoader = new THREE.TextureLoader();
   const standees = [];
   function charTex(name) {
-    const tex = texLoader.load(new URL(`../assets/chars/${name}.png?v=20261128t`, import.meta.url).href);
+    const tex = texLoader.load(new URL(`../assets/chars/${name}.png?v=20261202p`, import.meta.url).href);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
     return tex;
@@ -1565,7 +1696,7 @@ export function createTown(canvas) {
     ch.position.set(L.x, 0, L.z - 0.78);
     scene.add(ch);
 
-    const sh = shelf(L.color, 0xfff4e8, meta.id === "douhua" || meta.id === "tiesuan" ? "drawers" : "books");
+    const sh = shelf(L.color, 0xfff4e8, meta.id === "douhua" || meta.id === "tiesuan" || meta.id === "wenwen" ? "drawers" : "books");
     const shX = L.x + L.side * 1.65;
     const shZ = L.z + (L.shelfDZ ?? -0.95); // 執行長的櫃子跟桌子同一排，才不會擋到被叫到總裁桌前的夥伴
     sh.position.set(shX, 0, shZ);

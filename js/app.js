@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { createTown, CHARACTERS } from "./world.js?v=20261128t";
-import { createAudio } from "./audio.js?v=20261128t";
+import { createTown, CHARACTERS } from "./world.js?v=20261202p";
+import { createAudio } from "./audio.js?v=20261202p";
 
 const STATUS_LABEL = { ok: "順利", stuck: "卡住", overdue: "逾期" };
 const NAME_RULES = [
@@ -9,6 +9,9 @@ const NAME_RULES = [
   { id: "fabao", keys: ["法寶", "法宝"] },
   { id: "douhua", keys: ["豆花"] },
   { id: "grok", keys: ["grok", "coo", "執行長", "执行长"] },
+  { id: "jianjian", keys: ["剪剪", "剪片", "剪片師", "剪片师"] },
+  { id: "shanshan", keys: ["閃閃", "闪闪", "動態", "动态"] },
+  { id: "wenwen", keys: ["文文", "文案", "排程"] },
 ];
 
 const byId = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
@@ -1248,7 +1251,7 @@ window.CAMIA = {
   talking: (id) => !!actors[id]?.talking,
   call: (id) => callPartner(id),
   dismiss: (id) => dismiss(id),
-  // 示範：依序呼叫五位夥伴，每位在總裁桌前停幾秒再回去
+  // 示範：依序呼叫各位夥伴，每位在總裁桌前停幾秒再回去
   async demoSummon(gapMs = 9000) {
     for (const c of CHARACTERS) {
       callPartner(c.id);
